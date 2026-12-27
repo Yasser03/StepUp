@@ -1,38 +1,36 @@
 # Kumon Math Learning App
 
-A Streamlit web application that uses the Kumon methodology to teach kids addition and multiplication. Built for KS2 students, the app features progressive difficulty levels, practice mode, and Kumon-style worksheets.
+A web application that uses the Kumon methodology to teach kids addition, subtraction, multiplication, and division. Built for KS2 students with progressive difficulty, worksheets, achievements, and a dashboard.
 
 ## Features
 
-- **Two subjects**: Addition and Multiplication, each with 10 progressive levels
-- **Practice mode**: Solve one problem at a time with instant feedback and streak tracking
-- **Worksheet mode**: Complete batches of 5-20 problems, scored at the end like a real Kumon worksheet
-- **Kumon methodology**: Mastery-based progression — achieve 90%+ accuracy before advancing
-- **Progress tracking**: Accuracy, problems solved, and best streak displayed in the sidebar
+- **Four subjects**: Addition, Subtraction, Multiplication, Division — each with 10 progressive levels
+- **Practice mode**: Solve problems one at a time with instant feedback, streak tracking, and auto-advance
+- **Worksheet mode**: Complete batches of 5–20 problems, timed and scored like a real Kumon worksheet
+- **Number pad**: Touch-friendly on-screen keypad (also responds to keyboard input)
+- **Dashboard**: Overall stats, per-subject progress cards, 7-day activity chart, accuracy trend
+- **12 achievements**: From "First Steps" to "Grand Master" — with confetti and sound effects
+- **Daily streak**: Tracks consecutive days of practice
+- **Mastery system**: Kumon-style progression — 90%+ accuracy on 10+ problems to advance
+- **Sound effects**: Synthesised audio feedback via Web Audio API
+- **Responsive**: Works on desktop, tablet, and mobile
 
-### Addition Levels
+## Kumon Methodology
 
-| Level | Focus | Description |
-|-------|-------|-------------|
-| 1 | +1 facts | Adding 1 to small numbers |
-| 2 | +2 facts | Adding 2 to numbers up to 8 |
-| 3 | +3 facts | Adding 3 to numbers up to 10 |
-| 4 | Small sums | Both numbers 1-5 |
-| 5 | Sums to 10 | Any single digits |
-| 6 | +10s | Adding multiples of 10 |
-| 7 | 2-digit + 1-digit | Two-digit plus one-digit |
-| 8 | No carrying | Two-digit addition without carrying |
-| 9 | 2-digit + 2-digit | Any two-digit addition |
-| 10 | 3-digit + 2-digit | Three-digit plus two-digit |
+Each subject follows the Kumon principle of small, incremental steps:
 
-### Multiplication Levels
-
-| Level | Focus | Description |
-|-------|-------|-------------|
-| 1-7 | Individual tables | x1 through x7, one table per level |
-| 8 | x8 & x9 | Times-8 and times-9 tables |
-| 9 | Mixed facts | All times tables mixed |
-| 10 | Extended | Up to 12x12 |
+| Level | Addition | Subtraction | Multiplication | Division |
+|-------|----------|-------------|----------------|----------|
+| 1 | +1 facts | −1 facts | ×1 facts | ÷1 facts |
+| 2 | +2 facts | −2 facts | ×2 facts | ÷2 facts |
+| 3 | +3 facts | −3 facts | ×3 table | ÷3 facts |
+| 4 | Small sums | Small differences | ×4 table | ÷4 facts |
+| 5 | Single digits | Single digits | ×5 table | ÷5 facts |
+| 6 | Adding 10s | Subtracting 10s | ×6 table | ÷6 facts |
+| 7 | 2d + 1d | 2d − 1d | ×7 table | ÷7 facts |
+| 8 | No carrying | No borrowing | ×8 & ×9 | ÷8 & ÷9 |
+| 9 | 2d + 2d | 2d − 2d | Mixed | Mixed |
+| 10 | 3d + 2d | 3d − 2d | Up to 12×12 | Up to ÷12 |
 
 ## Getting Started
 
@@ -42,24 +40,27 @@ A Streamlit web application that uses the Kumon methodology to teach kids additi
 
 ### Installation
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Yasser03/ks2_time_table.git
-   cd ks2_time_table
-   ```
-
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+git clone https://github.com/Yasser03/ks2_time_table.git
+cd ks2_time_table
+pip install -r requirements.txt
+```
 
 ### Running the App
 
 ```bash
-streamlit run app.py
+python app.py
 ```
 
-Visit `http://localhost:8501` in your browser.
+Visit `http://localhost:5000` in your browser.
+
+## Tech Stack
+
+- **Backend**: Flask
+- **Frontend**: Vanilla HTML, CSS, JavaScript
+- **Charts**: Chart.js 4.4.1 (bundled)
+- **Fonts**: Fredoka + Nunito (Google Fonts)
+- **Storage**: localStorage (no database required)
 
 ## License
 

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kumon Math</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <nav class="navbar" role="navigation" aria-label="Main navigation">
+    <a href="#home" class="nav-logo" aria-label="Kumon Math home">
+      <span class="logo-icon">🧠</span>
+      <span class="logo-text">Kumon Math</span>
+    </a>
+    <div class="nav-links">
+      <a href="#home" class="nav-link active" data-page="home">Home</a>
+      <a href="#dashboard" class="nav-link" data-page="dashboard">Dashboard</a>
+      <a href="#achievements" class="nav-link" data-page="achievements">Achievements</a>
+    </div>
+    <div class="nav-streak" aria-label="Daily streak">
+      🔥 <span id="daily-streak">0</span> day streak
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- Home -->
+    <section id="home" class="section active">
+      <div class="hero">
+        <h1>Master Maths, One Step at a Time</h1>
+        <p class="hero-tagline">Build strong foundations with the Kumon method: daily practice, small steps, and mastery before speed.</p>
+      </div>
+      <div class="subject-grid">
+        <button class="subject-card" data-subject="addition" aria-label="Practice addition">
+          <span class="card-icon">🧮</span>
+          <h3 class="card-title">Addition</h3>
+          <span class="card-level">Level 1</span>
+          <span class="card-accuracy">Not started</span>
+          <div class="card-progress-bar"><div class="card-progress-fill"></div></div>
+        </button>
+        <button class="subject-card" data-subject="subtraction" aria-label="Practice subtraction">
+          <span class="card-icon">➖</span>
+          <h3 class="card-title">Subtraction</h3>
+          <span class="card-level">Level 1</span>
+          <span class="card-accuracy">Not started</span>
+          <div class="card-progress-bar"><div class="card-progress-fill"></div></div>
+        </button>
+        <button class="subject-card" data-subject="multiplication" aria-label="Practice multiplication">
+          <span class="card-icon">✖️</span>
+          <h3 class="card-title">Multiplication</h3>
+          <span class="card-level">Level 1</span>
+          <span class="card-accuracy">Not started</span>
+          <div class="card-progress-bar"><div class="card-progress-fill"></div></div>
+        </button>
+        <button class="subject-card" data-subject="division" aria-label="Practice division">
+          <span class="card-icon">➗</span>
+          <h3 class="card-title">Division</h3>
+          <span class="card-level">Level 1</span>
+          <span class="card-accuracy">Not started</span>
+          <div class="card-progress-bar"><div class="card-progress-fill"></div></div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Level Select -->
+    <section id="levels" class="section hidden">
+      <button class="btn btn-back" onclick="location.hash='#home'">← Back</button>
+      <h2 id="level-subject-title"></h2>
+      <p id="level-subject-desc"></p>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="practice">Practice</button>
+        <button class="mode-btn" data-mode="worksheet">Worksheet</button>
+      </div>
+      <div id="level-grid" class="level-grid"></div>
+    </section>
+
+    <!-- Practice -->
+    <section id="practice" class="section hidden">
+      <button class="btn btn-back" onclick="history.back()">← Back</button>
+      <div class="practice-header">
+        <h2><span id="practice-subject"></span> — <span id="practice-level"></span></h2>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-chip">🔥 <span id="practice-streak">0</span></div>
+        <div class="stat-chip">🎯 <span id="practice-accuracy">-</span></div>
+        <div class="stat-chip">📝 <span id="practice-total">0</span></div>
+      </div>
+      <div class="practice-area">
+        <div id="problem-display" class="problem-display" aria-live="polite"></div>
+        <div id="answer-display" class="answer-display" aria-live="polite">&nbsp;</div>
+        <div id="feedback" class="feedback" aria-live="assertive"></div>
+        <div class="number-pad" role="group" aria-label="Number pad">
+          <button class="num-btn" data-key="1">1</button>
+          <button class="num-btn" data-key="2">2</button>
+          <button class="num-btn" data-key="3">3</button>
+          <button class="num-btn" data-key="4">4</button>
+          <button class="num-btn" data-key="5">5</button>
+          <button class="num-btn" data-key="6">6</button>
+          <button class="num-btn" data-key="7">7</button>
+          <button class="num-btn" data-key="8">8</button>
+          <button class="num-btn" data-key="9">9</button>
+          <button class="num-btn btn-backspace" data-key="backspace" aria-label="Backspace">⌫</button>
+          <button class="num-btn" data-key="0">0</button>
+          <button class="num-btn btn-submit" data-key="submit" aria-label="Submit answer">✓</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Worksheet Setup Overlay -->
+    <div id="worksheet-setup" class="overlay hidden" role="dialog" aria-label="Worksheet setup">
+      <div class="overlay-card">
+        <h2>Start a Worksheet</h2>
+        <p><span id="ws-setup-subject"></span> — <span id="ws-setup-level"></span></p>
+        <p class="ws-setup-label">How many problems?</p>
+        <div class="size-options">
+          <button class="size-btn" data-size="5">5</button>
+          <button class="size-btn active" data-size="10">10</button>
+          <button class="size-btn" data-size="15">15</button>
+          <button class="size-btn" data-size="20">20</button>
+        </div>
+        <button id="ws-start-btn" class="btn btn-primary btn-lg">Start</button>
+        <button id="ws-setup-close" class="btn btn-secondary" style="margin-top:0.5rem">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Worksheet -->
+    <section id="worksheet" class="section hidden">
+      <button class="btn btn-back" onclick="history.back()">← Back</button>
+      <div class="practice-header">
+        <h2><span id="ws-subject"></span> — <span id="ws-level"></span></h2>
+      </div>
+      <div class="ws-progress-wrap">
+        <div class="ws-progress-bar">
+          <div id="ws-progress-fill" class="ws-progress-fill" style="width:0%"></div>
+        </div>
+        <span id="ws-progress-text" class="ws-progress-label">0 / 10</span>
+      </div>
+      <div class="practice-area">
+        <div id="ws-problem-display" class="problem-display" aria-live="polite"></div>
+        <div id="ws-answer-display" class="answer-display" aria-live="polite">&nbsp;</div>
+        <div id="ws-feedback" class="feedback" aria-live="assertive"></div>
+        <div class="number-pad" role="group" aria-label="Number pad">
+          <button class="ws-num-btn num-btn" data-key="1">1</button>
+          <button class="ws-num-btn num-btn" data-key="2">2</button>
+          <button class="ws-num-btn num-btn" data-key="3">3</button>
+          <button class="ws-num-btn num-btn" data-key="4">4</button>
+          <button class="ws-num-btn num-btn" data-key="5">5</button>
+          <button class="ws-num-btn num-btn" data-key="6">6</button>
+          <button class="ws-num-btn num-btn" data-key="7">7</button>
+          <button class="ws-num-btn num-btn" data-key="8">8</button>
+          <button class="ws-num-btn num-btn" data-key="9">9</button>
+          <button class="ws-num-btn num-btn btn-backspace" data-key="backspace" aria-label="Backspace">⌫</button>
+          <button class="ws-num-btn num-btn" data-key="0">0</button>
+          <button class="ws-num-btn num-btn btn-submit" data-key="submit" aria-label="Submit answer">✓</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section id="results" class="section hidden">
+      <div class="results-area">
+        <h2>Worksheet Complete!</h2>
+        <div id="result-stars" class="stars-display" aria-label="Star rating"></div>
+        <div class="result-stats">
+          <div class="result-stat-card">
+            <div class="value" id="result-score">0/0</div>
+            <div class="label">Score</div>
+          </div>
+          <div class="result-stat-card">
+            <div class="value" id="result-accuracy">0%</div>
+            <div class="label">Accuracy</div>
+          </div>
+          <div class="result-stat-card">
+            <div class="value" id="result-time">0s</div>
+            <div class="label">Time</div>
+          </div>
+        </div>
+        <div id="result-problems" class="result-problems"></div>
+        <div class="results-buttons">
+          <button id="result-retry" class="btn btn-primary">Try Again</button>
+          <button id="result-back" class="btn btn-secondary">Back to Levels</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dashboard" class="section hidden">
+      <button class="btn btn-back" onclick="location.hash='#home'">← Back</button>
+      <h2>Your Dashboard</h2>
+      <div class="stats-overview">
+        <div class="stat-card">
+          <div class="stat-icon">📝</div>
+          <div class="stat-value" id="stats-total">0</div>
+          <div class="stat-label">Problems Solved</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-value" id="stats-accuracy">-</div>
+          <div class="stat-label">Overall Accuracy</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-value" id="stats-streak">0</div>
+          <div class="stat-label">Day Streak</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-value" id="stats-best-streak">0</div>
+          <div class="stat-label">Best Streak</div>
+        </div>
+      </div>
+      <h3>Subject Progress</h3>
+      <div id="subject-progress" class="subject-progress-grid"></div>
+      <div class="chart-container">
+        <h3>Activity (Last 7 Days)</h3>
+        <canvas id="activity-chart" height="200"></canvas>
+      </div>
+      <div class="chart-container">
+        <h3>Accuracy Trend</h3>
+        <canvas id="accuracy-chart" height="200"></canvas>
+      </div>
+    </section>
+
+    <!-- Achievements -->
+    <section id="achievements" class="section hidden">
+      <button class="btn btn-back" onclick="location.hash='#home'">← Back</button>
+      <h2>Achievements <span id="achievements-count" class="badge-count"></span></h2>
+      <div id="achievements-grid" class="achievements-grid"></div>
+    </section>
+
+  </main>
+
+  <div id="confetti-container" aria-hidden="true"></div>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/chart.umd.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
