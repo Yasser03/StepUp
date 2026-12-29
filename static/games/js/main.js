@@ -104,7 +104,7 @@ function showHub() {
   $('sleepy').hidden = !night;
   if (night) $('sleepy').innerHTML = 'The animals are asleep. Great playing today! Come back tomorrow, or <a href="/">do a Kumon worksheet</a>.';
   $('left').textContent = night ? 'Asleep until tomorrow' : `${Math.ceil(msLeft() / 60000)} min of play left today`;
-  $('cards').innerHTML = GAMES.map((g, i) => `<button class="card" data-g="${i}" style="--c:${g.c};--d:${g.d}"><img src="${pics[g.id]}" alt=""><strong>${g.name}</strong><span>${g.skill}</span>${stars(starsFor(g.id, 1))}</button>`).join('');
+  $('cards').innerHTML = GAMES.map((g, i) => `<button class="card" data-g="${i}" style="--c:${g.c};--d:${g.d}"><img src="${pics[g.id]}" alt=""><strong>${g.name}</strong><span>${g.skill}</span>${stars(g.levels.reduce((best, _, k) => starsFor(g.id, k + 1) || best, 0))}</button>`).join('');
   valley.layout();
 }
 
@@ -124,7 +124,7 @@ function levelMenu(g) {
 function animalBook() {
   open(`<h2>My animals</h2><p>${store.coins} coins. Tap a friend to give it a hat.</p><div class="zoo">${ANIMALS.map(a => {
     const have = store.animals.includes(a.id), r = RARITY[a.rarity];
-    return `<button data-a="${a.id}" class="${have ? '' : 'no'}" ${have ? '' : 'disabled'}><img src="${pics[a.id]}" alt="">${have ? a.name : '???'}<small style="color:${r.color}">${have || !a.from ? r.name : a.from}</small></button>`;
+    return `<button data-a="${a.id}" class="${have ? '' : 'no'}" ${have ? '' : 'disabled'}><img src="${pics[a.id]}" alt="">${have ? a.name : '???'}<small style="color:${r.color}">${have ? r.name : a.from || a.where || r.name}</small></button>`;
   }).join('')}</div><div class="row"><button class="main" data-x>Back to the valley</button></div>`);
   on('[data-x]', () => { dlg.close(); showHub(); }); on('[data-a]', b => hatShop(b.dataset.a));
 }
@@ -170,13 +170,13 @@ const ctx = {
   done(r) {
     const { g, level } = current, n = r.mistakes <= 1 ? 3 : r.mistakes <= 4 ? 2 : 1;
     addCoins(r.coins); setStars(g.id, level + 1, n); sfx.win(); setTimeout(() => speak(r.line), 900); game.over = true;
-    const more = msLeft() > 0;
+    const more = msLeft() > 0, nx = g.levels[level + 1], next = more && nx && (nx.rounds || nx.maps || nx.plans);
     open(`<div class="win"><h2>${['Level done!', 'Great work!', 'Amazing!'][n - 1]}</h2>${stars(n)}<p>${r.line} You earned ${r.coins} coins.</p>
       ${r.found.length ? `<div class="pics">${[...new Set(r.found)].map(id => `<img src="${pics[id]}" alt="${animalInfo(id).name}">`).join('')}</div>` : ''}
       <div class="learn"><p><b>Your brain practised</b><br>${r.skill}</p>${r.tricky.length ? `<p><b>Remember these</b><br>${r.tricky.join(' &nbsp; ')}</p>` : ''}</div>
       ${more ? '' : '<p style="margin-top:10px">That was the last game for today. Time for the valley to sleep.</p>'}
-      <div class="row">${more ? '<button class="soft" data-r>Play again</button>' : ''}<button class="main" data-x>Back to the valley</button></div></div>`);
-    on('[data-x]', leave); on('[data-r]', () => start(g, level));
+      <div class="row">${more ? '<button class="soft" data-r>Play again</button>' : ''}<button class="${next ? 'soft' : 'main'}" data-x>Back to the valley</button>${next ? '<button class="main" data-n>Next level</button>' : ''}</div></div>`);
+    on('[data-x]', leave); on('[data-r]', () => start(g, level)); on('[data-n]', () => start(g, level + 1));
   },
 };
 function start(g, level) {

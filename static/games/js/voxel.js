@@ -123,6 +123,20 @@ const MODELS = {
   elephant: () => quad({ body: [1.15, 1, 1.5], leg: 0.5, c: 0x8fa3bd, hoof: 0xe9eef6, head: [0.8, 0.78, 0.6], up: 0.05,
     more: (g, H, m) => { for (const s of [-1, 1]) { box(H, 0.5, 0.66, 0.1, s * 0.62, 0.04, -0.1, 0x8fa3bd); box(H, 0.34, 0.48, 0.02, s * 0.62, 0.02, -0.04, 0xffb3c4); box(H, 0.09, 0.1, 0.34, s * 0.24, -0.26, m.hd / 2 + 0.12, 0xffffff); }
       box(H, 0.26, 0.6, 0.24, 0, -0.32, m.hd / 2 + 0.1, 0x8fa3bd); box(H, 0.24, 0.2, 0.34, 0, -0.6, m.hd / 2 + 0.22, 0x8fa3bd); } }),
+  tortoise: () => quad({ body: [0.95, 0.3, 1.15], leg: 0.24, c: 0xd9c27a, legC: 0x7fae4a, head: [0.42, 0.36, 0.42], hc: 0x7fae4a, up: 0.02,
+    more: (g, H, m) => { box(g, 1.1, 0.3, 1.2, 0, m.lh + 0.38, -0.05, 0x8a5a2b); box(g, 0.86, 0.26, 0.92, 0, m.lh + 0.64, -0.05, 0xa8703a); box(g, 0.5, 0.18, 0.55, 0, m.lh + 0.84, -0.05, 0xc88d4f); box(g, 0.14, 0.12, 0.24, 0, m.lh + 0.14, -m.l / 2 - 0.1, 0x7fae4a); } }),
+  camel: () => quad({ body: [0.72, 0.65, 1.35], leg: 0.72, c: 0xd99a4e, hoof: 0x7a4a22, head: [0.42, 0.4, 0.55], up: 0.42,
+    more: (g, H, m) => { box(g, 0.3, 0.8, 0.3, 0, m.lh + m.h + 0.05, m.l / 2 - 0.05, 0xd99a4e); snout(H, 0.34, 0.24, 0.2, -0.08, m.hd / 2, 0xf0c98f, 0x7a4a22); ears(H, 0.2, 0.25, 0.1, 0.14, 0xb87a36);
+      for (const z of [0.28, -0.34]) { box(g, 0.56, 0.3, 0.46, 0, m.lh + m.h + 0.13, z, 0xc98940); box(g, 0.36, 0.2, 0.28, 0, m.lh + m.h + 0.36, z, 0xb87a36); } box(g, 0.78, 0.4, 0.2, 0, m.lh + 0.48, -0.03, 0xe02d4f); box(g, 0.1, 0.45, 0.1, 0, m.lh + 0.35, -m.l / 2 - 0.05, 0xb87a36); } }),
+  meerkat: () => bird({ body: [0.46, 0.85, 0.42], c: 0xc99a62, belly: 0xf6e2bd, wing: 0xb07f48, feet: 0x8a5a2b, beak: 0x4b2c17, head: [0.48, 0.42, 0.42],
+    face: (H, w, h, d) => { ears(H, 0.27, 0.1, 0.1, 0.16, 0x4b2c17); for (const s of [-1, 1]) box(H, 0.2, 0.2, 0.05, s * 0.12, 0.04, d / 2 + 0.01, 0x5f3b20); } }),
+  phoenix: () => {
+    const g = bird({ body: [0.7, 0.7, 0.75], c: 0xff4a1f, belly: 0xffd02b, wing: 0xff8a1f, feet: 0xffb52e, beak: 0xffd02b, head: [0.5, 0.48, 0.46],
+      face: (H, w, h) => [[0.3, 0xffd02b], [0.42, 0xff8a1f], [0.3, 0xffd02b]].forEach(([k, c], i) => box(H, 0.1, k, 0.12, (i - 1) * 0.13, h / 2 + k / 2, -0.05, c)) });
+    for (const s of [-1, 1]) { const w = box(g, 0.95, 0.1, 0.6, s * 0.75, 0.95, -0.05, 0xff8a1f); w.rotation.z = s * 0.55; const tip = box(g, 0.4, 0.1, 0.45, s * 1.25, 1.27, -0.05, 0xffd02b); tip.rotation.z = s * 0.55; }
+    [[-0.2, 0xffd02b], [0, 0xff8a1f], [0.2, 0xffd02b]].forEach(([x, c]) => { const t = box(g, 0.16, 0.12, 0.85, x, 0.55, -0.7, c); t.rotation.x = 0.35; });
+    return g;
+  },
 };
 
 export const ANIMALS = [
@@ -131,6 +145,9 @@ export const ANIMALS = [
   { id: 'fox', name: 'Fox', rarity: 1 }, { id: 'cow', name: 'Cow', rarity: 1 }, { id: 'panda', name: 'Panda', rarity: 1 },
   { id: 'deer', name: 'Deer', rarity: 2 }, { id: 'owl', name: 'Owl', rarity: 2 }, { id: 'penguin', name: 'Penguin', rarity: 2 },
   { id: 'lion', name: 'Lion', rarity: 3 }, { id: 'dragon', name: 'Dragon', rarity: 3 },
+  // `zone` = the Animal Range level (counting from 0) where this animal lives
+  { id: 'tortoise', name: 'Tortoise', rarity: 0, zone: 1, where: 'In Sandy Dunes' }, { id: 'camel', name: 'Camel', rarity: 1, zone: 1, where: 'In Sandy Dunes' },
+  { id: 'meerkat', name: 'Meerkat', rarity: 2, zone: 1, where: 'In Sandy Dunes' }, { id: 'phoenix', name: 'Phoenix', rarity: 3, zone: 1, where: 'In Sandy Dunes' },
   { id: 'robodog', name: 'Robo-pup', rarity: 3, from: 'Finish Robo Rescue' },
   { id: 'elephant', name: 'Elephant', rarity: 3, from: 'Finish Blueprint Builder' },
 ];
@@ -190,6 +207,13 @@ export function makeTree(s = 1, c = 0x25b53c) {
   box(g, 1.9, 1.1, 1.9, 0, 1.8, 0, c); box(g, 1.3, 0.8, 1.3, 0.1, 2.7, -0.05, c);
   box(g, 0.9, 0.7, 0.9, 0.9, 1.6, 0.5, 0x1f9d34);
   shadow(g, 1.4); g.scale.setScalar(s);
+  return g;
+}
+export function makeCactus(s = 1) {
+  const g = new THREE.Group(), c = 0x2f9e4f, d = 0x268443;
+  box(g, 0.7, 2.6, 0.7, 0, 1.3, 0, c); box(g, 0.6, 0.4, 0.45, 0.6, 1.2, 0, d); box(g, 0.42, 1.1, 0.45, 1, 1.6, 0, c);
+  box(g, 0.6, 0.4, 0.45, -0.6, 0.85, 0, d); box(g, 0.42, 0.9, 0.45, -1, 1.1, 0, c); box(g, 0.4, 0.2, 0.4, 0, 2.7, 0, 0xff5a8a);
+  shadow(g, 1); g.scale.setScalar(s);
   return g;
 }
 export function makeRock(s = 1) {

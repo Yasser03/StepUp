@@ -1,5 +1,5 @@
 // Animal Range: work out the sum, aim, and catch the animal carrying the answer.
-import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeCactus, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
 import { store, recordAnswer, addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 
@@ -14,6 +14,13 @@ const sub = (a, b) => ({ subject: 'subtraction', text: `${a} − ${b}`, answer: 
 const repeat = (n, times) => ({ subject: 'addition', text: Array(times).fill(n).join(' + '), answer: n * times, near: [n * (times + 1), n * (times - 1), n * times + 1, n * times - 1, n * times + 2],
   tip: `Count in ${n}s: ${n}, ${n * 2} …`, say: `Count in ${n}s.` });
 
+// The gap moves to the middle: 3 + ? = 8
+const missing = (a, b) => ({ subject: 'addition', text: `${a} + ? = ${a + b}`, ask: `${a} + ? = ${a + b}`, full: `${a} + ${b} = ${a + b}`, aloud: `${a} plus what makes ${a + b}?`, answer: b,
+  near: [b + 1, b - 1, a + b, b + 2, b - 2, b + 3], tip: dots(a) + dots(b, '○'), say: 'Count the empty dots.' });
+
+const VALLEY = { sky: 0x5cc2ff, fog: 0x9fdcff, ground: ['#86e02e', '#7ad326'], wall: ['#c0914f', '#a97a3c'], rim: 0x7ad326, hills: [[26, 5, 0x5fc02a], [20, 9, 0x4fae35], [12, 14, 0x8fa3bd], [7, 18, 0xffffff]], plant: k => makeTree(k, k > 1.1 ? 0x1fa84a : 0x25b53c), flowers: 26 };
+const DESERT = { sky: 0x39b8f0, fog: 0xffe3b0, ground: ['#ffd98a', '#f7cb72'], wall: ['#e08a4a', '#cf7538'], rim: 0xf7cb72, hills: [[26, 4, 0xf2bd62], [20, 8, 0xe8ab4c], [14, 12, 0xdc9b3e], [8, 16, 0xd08d32], [3, 20, 0xffe08a]], plant: k => makeCactus(k * 1.15), flowers: 9 };
+
 // Levels are data. To open level 2, give it `rounds` and `ask`. Level 1 suits ages 5 to 6.
 export const LEVELS = [
   { name: 'Green Valley', animals: 4, rounds: [0, 0, 1, 2, 3], ask: [
@@ -22,14 +29,21 @@ export const LEVELS = [
     () => add(rnd(5, 10), rnd(2, 5)),                      // up to 15
     () => repeat(pick([2, 5, 10]), 3),                     // the first step to times tables
   ] },
-  { name: 'Sandy Dunes' }, { name: 'Snow Peak' }, { name: 'Jungle River' }, { name: 'Dino Valley' },
+  // Teen numbers, a missing number, and counting in jumps up to 40
+  { name: 'Sandy Dunes', theme: DESERT, animals: 5, rounds: [0, 0, 1, 1, 2, 3], ask: [
+    () => add(rnd(6, 10), rnd(3, 6)),
+    () => sub(rnd(10, 15), rnd(2, 5)),
+    () => missing(rnd(2, 6), rnd(2, 4)),
+    () => repeat(pick([2, 5, 10]), 4),
+  ] },
+  { name: 'Snow Peak' }, { name: 'Jungle River' }, { name: 'Dino Valley' },
 ];
 
 export class Range {
   constructor(ctx, level) {
-    this.ctx = ctx; this.level = LEVELS[level];
-    this.scene = makeScene(0x5cc2ff);
-    this.scene.fog = new THREE.Fog(0x9fdcff, 45, 120);
+    this.ctx = ctx; this.level = LEVELS[level]; this.zone = level; this.look3d = this.level.theme || VALLEY;
+    this.scene = makeScene(this.look3d.sky);
+    this.scene.fog = new THREE.Fog(this.look3d.fog, 45, 120);
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.1, 200);
     this.cam.position.set(0, 3.4, 4); this.cam.rotation.order = 'YXZ';
     this.yaw = 0; this.pitch = -0.1; this.zoom = 1; this.goal = null;
@@ -40,20 +54,20 @@ export class Range {
   }
 
   buildWorld() {
-    const s = this.scene, wall = c => new THREE.MeshLambertMaterial({ map: c });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(26, 90).rotateX(-Math.PI / 2), wall(brickTexture('#86e02e', '#7ad326', 7, 24)));
+    const s = this.scene, L = this.look3d, wall = c => new THREE.MeshLambertMaterial({ map: c });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(26, 90).rotateX(-Math.PI / 2), wall(brickTexture(...L.ground, 7, 24)));
     ground.position.z = -35; s.add(ground);
     for (const side of [-1, 1]) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(90, 16), wall(brickTexture('#c0914f', '#a97a3c', 12, 2)));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(90, 16), wall(brickTexture(...L.wall, 12, 2)));
       m.position.set(side * 13, 8, -35); m.rotation.y = -side * Math.PI / 2; s.add(m);
-      box(s, 2, 0.8, 90, side * 14, 16.2, -35, 0x7ad326);
+      box(s, 2, 0.8, 90, side * 14, 16.2, -35, L.rim);
     }
     // Stepped hills close the far end
-    [[26, 5, 0x5fc02a], [20, 9, 0x4fae35], [12, 14, 0x8fa3bd], [7, 18, 0xffffff]].forEach(([w, h, c], i) => box(s, w, h, 4, 0, h / 2, -70 - i * 4, c));
+    L.hills.forEach(([w, h, c], i) => box(s, w, h, 4, 0, h / 2, -70 - i * 4, c));
     for (const [x, y, z, k] of [[-14, 25, -80, 1.6], [12, 30, -90, 2], [2, 22, -75, 1.1]]) { const c = makeCloud(k); c.position.set(x, y, z); s.add(c); }
-    for (const [x, z, k] of [[-11, -7, 0.9], [11, -10, 1], [-11.2, -22, 1.2], [11.2, -27, 1.1], [-10.8, -41, 1.3], [11, -46, 1.4], [-8, -56, 1.3], [7, -58, 1.5]]) { const t = makeTree(k, k > 1.1 ? 0x1fa84a : 0x25b53c); t.position.set(x, 0, z); s.add(t); }
+    for (const [x, z, k] of [[-11, -7, 0.9], [11, -10, 1], [-11.2, -22, 1.2], [11.2, -27, 1.1], [-10.8, -41, 1.3], [11, -46, 1.4], [-8, -56, 1.3], [7, -58, 1.5]]) { const t = L.plant(k); t.position.set(x, 0, z); s.add(t); }
     for (const [x, z, k] of [[-10.5, -14, 1], [10.8, -18, 1.2], [-11, -32, 1.5], [11, -37, 1.3]]) { const r = makeRock(k); r.position.set(x, 0, z); r.rotation.y = x; s.add(r); }
-    for (let i = 0; i < 26; i++) { const f = makeFlower([0xff5a8a, 0xffffff, 0xffd02b, 0x8d4bff][i % 4]); f.position.set((Math.random() - 0.5) * 22, 0, -4 - Math.random() * 45); s.add(f); }
+    for (let i = 0; i < L.flowers; i++) { const f = makeFlower([0xff5a8a, 0xffffff, 0xffd02b, 0x8d4bff][i % 4]); f.position.set((Math.random() - 0.5) * 22, 0, -4 - Math.random() * 45); s.add(f); }
   }
 
   buildUI() {
@@ -78,12 +92,13 @@ export class Range {
     this.animals = [];
     const tier = L.rounds[this.round];
     this.q = L.ask[tier](); this.tries = 0; this.busy = false;
-    this.el.q.textContent = `${this.q.text} = ?`; this.el.tip.textContent = this.round ? '' : 'Drag to look around. Tap an animal to aim.';
-    speak(`${this.round ? '' : 'Catch the animal with the answer. '}What is ${this.q.text}?`);
-    const wild = ANIMALS.filter(a => !a.from);
+    this.el.q.textContent = this.q.ask || `${this.q.text} = ?`; this.el.tip.textContent = this.round ? '' : 'Drag to look around. Tap an animal to aim.';
+    speak(`${this.round ? '' : 'Catch the animal with the answer. '}${this.q.aloud || `What is ${this.q.text}?`}`);
+    const wild = ANIMALS.filter(a => !a.from && (a.zone ?? this.zone) === this.zone);
     const fresh = wild.filter(a => a.rarity === tier && !this.found.includes(a.id));
     const newOnes = fresh.filter(a => !store.animals.includes(a.id));
-    const star = pick(newOnes.length ? newOnes : fresh.length ? fresh : wild.filter(a => a.rarity === tier));
+    const local = newOnes.filter(a => a.zone === this.zone);     // this level's own animals come first
+    const star = pick(local.length ? local : newOnes.length ? newOnes : fresh.length ? fresh : wild.filter(a => a.rarity === tier));
     const others = shuffle(wild.filter(a => a.id !== star.id)).slice(0, L.animals - 1);
     const near = shuffle([...new Set(this.q.near)].filter(n => n > 0 && n !== this.q.answer)).slice(0, L.animals - 1);
     while (near.length < L.animals - 1) { const n = this.q.answer + rnd(3, 9) + near.length; if (!near.includes(n)) near.push(n); }
@@ -156,13 +171,13 @@ export class Range {
       bub.position.copy(a.g.position); bub.position.y = 1.3; this.scene.add(bub);
       this.burst.pop(this.centre(a), 34, 6);
       a.tag.visible = false; a.out = true; this.floats.push({ a, bub, t: 0 });
-      this.el.q.textContent = `${q.text} = ${q.answer}`;
+      this.el.q.textContent = this.full(q);
     } else {
       sfx.wrong(); this.mistakes++; this.tries++; this.combo = 0;
       a.out = true; a.run = 0;
       a.tag.free(); a.tag = makeTag('✕ ' + a.n, '#ffb3ab', '#8c1d12', 0.75 + a.d * 0.036); this.scene.add(a.tag);
       this.el.tip.textContent = q.tip;
-      if (!this.tricky.includes(`${q.text} = ${q.answer}`)) this.tricky.push(`${q.text} = ${q.answer}`);
+      if (!this.tricky.includes(this.full(q))) this.tricky.push(this.full(q));
       this.ctx.say(`Not ${a.n}. Try again!`, '', q.say);
     }
   }
@@ -214,6 +229,7 @@ export class Range {
     this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: this.found, tricky: this.tricky, skill: 'Mental maths: adding, taking away and counting in jumps.',
       line: `You caught ${this.found.length} animals${this.mistakes ? '' : ' without a single mistake'}.` });
   }
+  full(q) { return q.full || `${q.text} = ${q.answer}`; }
   layout() {}
   dispose() {}
   answerFor() { return this.animals.find(a => a.n === this.q.answer); }
