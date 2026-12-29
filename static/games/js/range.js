@@ -1,26 +1,26 @@
 // Animal Range: work out the sum, aim, and catch the animal carrying the answer.
 import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
 import { store, recordAnswer, addAnimal } from './store.js';
-import { sfx } from './sound.js';
+import { sfx, speak } from './sound.js';
 
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[rnd(0, a.length - 1)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// Question makers return the sum, near-miss answers, and a tip that teaches without giving it away
-const add = (a, b) => ({ subject: 'addition', text: `${a} + ${b}`, answer: a + b, near: [a + b + 1, a + b - 1, a + b + 10, a + b + 2, a + b - 2, a + b - 10],
-  tip: a < 10 && b < 10 && a + b > 10 ? `Make 10 first: ${a} + ${10 - a} = 10. How many are left to add?` : `Add the ones first, then the tens.` });
-const sub = (a, b) => ({ subject: 'subtraction', text: `${a} − ${b}`, answer: a - b, near: [a - b + 1, a - b - 1, a - b + 2, a - b + 10, a - b - 2, a + b], tip: `Start at ${b} and count up to ${a}.` });
-const mul = (a, b) => ({ subject: 'multiplication', text: `${a} × ${b}`, answer: a * b, near: [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, a + b, a * b + 10, a * b + 1],
-  tip: `Count in ${a}s: ${a}, ${a * 2}, ${a * 3} … ${b} jumps.` });
+// Question makers return the sum, near-miss answers, and a tip that shows it without giving the number away
+const dots = (n, c = '●') => c.repeat(n);
+const add = (a, b) => ({ subject: 'addition', text: `${a} + ${b}`, answer: a + b, near: [a + b + 1, a + b - 1, a + b + 2, a + b - 2, a + b + 3], tip: `${dots(a)} + ${dots(b)}`, say: 'Count all the dots.' });
+const sub = (a, b) => ({ subject: 'subtraction', text: `${a} − ${b}`, answer: a - b, near: [a - b + 1, a - b - 1, a - b + 2, a - b - 2, a - b + 3], tip: dots(a - b) + dots(b, '○'), say: 'Count the full dots.' });
+const repeat = (n, times) => ({ subject: 'addition', text: Array(times).fill(n).join(' + '), answer: n * times, near: [n * (times + 1), n * (times - 1), n * times + 1, n * times - 1, n * times + 2],
+  tip: `Count in ${n}s: ${n}, ${n * 2} …`, say: `Count in ${n}s.` });
 
-// Levels are data. To open level 2, give it `rounds` and `ask`.
+// Levels are data. To open level 2, give it `rounds` and `ask`. Level 1 suits ages 5 to 6.
 export const LEVELS = [
-  { name: 'Green Valley', rounds: [0, 0, 1, 1, 2, 2, 3], ask: [
-    () => add(rnd(4, 9), rnd(3, 9)),
-    () => (Math.random() < 0.5 ? sub(rnd(11, 19), rnd(3, 9)) : mul(pick([2, 5, 10]), rnd(3, 9))),
-    () => (Math.random() < 0.4 ? add(rnd(14, 48), rnd(5, 9)) : mul(pick([3, 4]), rnd(3, 9))),
-    () => mul(pick([4, 6, 7]), rnd(6, 9)),
+  { name: 'Green Valley', animals: 4, rounds: [0, 0, 1, 2, 3], ask: [
+    () => add(rnd(1, 5), rnd(1, 4)),                       // up to 9
+    () => { const a = rnd(4, 10); return sub(a, rnd(1, 3)); },
+    () => add(rnd(5, 10), rnd(2, 5)),                      // up to 15
+    () => repeat(pick([2, 5, 10]), 3),                     // the first step to times tables
   ] },
   { name: 'Sandy Dunes' }, { name: 'Snow Peak' }, { name: 'Jungle River' }, { name: 'Dino Valley' },
 ];
@@ -79,16 +79,17 @@ export class Range {
     const tier = L.rounds[this.round];
     this.q = L.ask[tier](); this.tries = 0; this.busy = false;
     this.el.q.textContent = `${this.q.text} = ?`; this.el.tip.textContent = this.round ? '' : 'Drag to look around. Tap an animal to aim.';
+    speak(`${this.round ? '' : 'Catch the animal with the answer. '}What is ${this.q.text}?`);
     const wild = ANIMALS.filter(a => !a.from);
     const fresh = wild.filter(a => a.rarity === tier && !this.found.includes(a.id));
     const newOnes = fresh.filter(a => !store.animals.includes(a.id));
     const star = pick(newOnes.length ? newOnes : fresh.length ? fresh : wild.filter(a => a.rarity === tier));
-    const others = shuffle(wild.filter(a => a.id !== star.id)).slice(0, 5);
-    const near = shuffle([...new Set(this.q.near)].filter(n => n > 0 && n !== this.q.answer)).slice(0, 5);
-    while (near.length < 5) { const n = this.q.answer + rnd(3, 9) + near.length; if (!near.includes(n)) near.push(n); }
-    const spots = shuffle([0, 1, 2, 3, 4, 5]);
+    const others = shuffle(wild.filter(a => a.id !== star.id)).slice(0, L.animals - 1);
+    const near = shuffle([...new Set(this.q.near)].filter(n => n > 0 && n !== this.q.answer)).slice(0, L.animals - 1);
+    while (near.length < L.animals - 1) { const n = this.q.answer + rnd(3, 9) + near.length; if (!near.includes(n)) near.push(n); }
+    const spots = shuffle([...Array(L.animals).keys()]);
     [star, ...others].forEach((info, i) => {
-      const ang = (spots[i] - 2.5) * 0.185 + (Math.random() - 0.5) * 0.03;
+      const ang = (spots[i] - (L.animals - 1) / 2) * 0.22 + (Math.random() - 0.5) * 0.03;
       const d = Math.min(15 + Math.random() * 20, 9.5 / Math.abs(Math.tan(ang)));
       const g = makeAnimal(info.id, store.hats[info.id]), n = i ? near[i - 1] : this.q.answer;
       g.scale.setScalar(1.35);
@@ -162,7 +163,7 @@ export class Range {
       a.tag.free(); a.tag = makeTag('✕ ' + a.n, '#ffb3ab', '#8c1d12', 0.75 + a.d * 0.036); this.scene.add(a.tag);
       this.el.tip.textContent = q.tip;
       if (!this.tricky.includes(`${q.text} = ${q.answer}`)) this.tricky.push(`${q.text} = ${q.answer}`);
-      this.ctx.say(`Not ${a.n}. Try again!`);
+      this.ctx.say(`Not ${a.n}. Try again!`, '', q.say);
     }
   }
 
@@ -210,7 +211,7 @@ export class Range {
     this.burst.update(dt);
   }
   finish() {
-    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: this.found, tricky: this.tricky, skill: 'Mental maths: adding, taking away and times tables.',
+    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: this.found, tricky: this.tricky, skill: 'Mental maths: adding, taking away and counting in jumps.',
       line: `You caught ${this.found.length} animals${this.mistakes ? '' : ' without a single mistake'}.` });
   }
   layout() {}

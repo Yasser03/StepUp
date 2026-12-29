@@ -123,3 +123,4 @@ dialog .row:last-child { position: sticky; bottom: -22px; background: #fff; marg
   #sleepy { font-size: 15px; padding: 7px 14px; margin-bottom: 8px; max-width: 760px; }
   .win .stars svg { width: 44px; height: 44px; } .win .pics img { width: 56px; height: 56px; }
 }
+.ask i:not(:empty) { font-size: 20px; letter-spacing: 1px; }

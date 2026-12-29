@@ -26,3 +26,13 @@ export const sfx = {
   step: () => note(420, 0, 0.06, 'square', 0.04),
   gem: () => { note(990, 0, 0.1, 'sine'); note(1320, 0.07, 0.2, 'sine'); },
 };
+
+// Reads instructions aloud for children who are still learning to read
+export function speak(text) {
+  try {
+    speechSynthesis.cancel();
+    if (!store.sound) return;
+    const u = new SpeechSynthesisUtterance(text.replace(/−/g, 'take away').replace(/\+/g, 'plus').replace(/=/g, 'is').replace(/[●○✕]/g, ''));
+    u.lang = 'en-GB'; u.rate = 0.9; speechSynthesis.speak(u);
+  } catch { /* no voices on this device */ }
+}

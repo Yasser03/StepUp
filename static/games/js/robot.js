@@ -1,17 +1,17 @@
 // Robo Rescue: plan the whole route first, then press Go and watch the robot follow it.
 import { THREE, box, makeScene, makeAnimal, walkPose, makeRobot, makeTree, makeCloud, shadow, frame, Burst } from './voxel.js';
 import { addAnimal } from './store.js';
-import { sfx } from './sound.js';
+import { sfx, speak } from './sound.js';
 
 // S start  G pup  # path  * gem  R rock (jump it)  . gap
 // Levels are data. To open level 2, give it `maps`.
 export const LEVELS = [
   { name: 'First Steps', maps: [
-    { rows: ['G', '#', '#', 'S'], tell: 'Tap Forward to build a plan. Then press Go!' },
-    { rows: ['##G', '#..', 'S..'], tell: 'The robot turns on the spot. Turn, then go forward.' },
-    { rows: ['G#.', '.#.', '...', '.#.', 'S#.'], tell: 'Jump leaps over one square. Can he cross the gap?' },
-    { rows: ['##G', '#R#', 'S#*'], tell: 'Pick up the gem before you reach the pup.' },
-    { rows: ['*#.#G', '#....', 'S*...'], tell: 'Two gems and a gap. Plan it all before you press Go.' },
+    { rows: ['G', '#', '#', 'S'], tell: 'Tap Forward 3 times. Then press Go!' },
+    { rows: ['##G', '#..', 'S..'], tell: 'Go forward, then turn right, then go forward.' },
+    { rows: ['G', '#', '.', '#', 'S'], tell: 'Oh no, a gap! Jump over it.' },
+    { rows: ['G##', '..#', '..*', '..S'], tell: 'Pick up the gem on your way.' },
+    { rows: ['##G', '#R#', 'S#*'], tell: 'Get the gem first. Then find the pup.' },
   ] },
   { name: 'Loop Lagoon' }, { name: 'Gem Mine' }, { name: 'Button Bridge' }, { name: 'Robot City' },
 ];
@@ -101,8 +101,9 @@ export class Robo {
     }
     this.pup = makeAnimal('robodog'); this.pup.scale.setScalar(0.75); this.pup.position.copy(this.at(...m.goal)); this.pup.rotation.y = 0.4; g.add(this.pup);
     this.bot = makeRobot(); g.add(this.bot); this.home();
-    this.el.tell.textContent = L.tell; this.draw(); this.layout();
+    this.tell(L.tell); this.draw(); this.layout();
   }
+  tell(text) { this.el.tell.textContent = text; speak(text); }
   home() {
     const [x, y] = this.m.start; this.s = { x, y, d: 0 }; this.got = [];
     this.bot.position.copy(this.at(x, y)); this.bot.rotation.set(0, Math.PI, 0); this.bot.visible = true;
@@ -125,20 +126,20 @@ export class Robo {
   next() {
     this.pc++;
     if (this.pc >= this.plan.length) {
-      return this.fail(this.pc - 1, `He stopped before the pup. What comes after step ${this.pc}?`);
+      return this.fail(this.pc - 1, `Not there yet. Add more steps.`);
     }
     this.draw(this.pc); sfx.step();
     const c = this.plan[this.pc], n = step(this.m, this.s, c), from = this.bot.position.clone(), r = this.bot.rotation.y;
     this.move = { t: 0, c, n, from, to: this.at(n.x, n.y), r, r2: c === 'L' ? r + Math.PI / 2 : c === 'R' ? r - Math.PI / 2 : r, len: c === 'J' ? 0.6 : 0.42 };
   }
-  fail(i, why, falling = false) { this.falling = falling; this.mistakes++; sfx.wrong(); this.bad = i; this.running = false; this.move = null; this.el.tell.textContent = why; this.reset = 0.9; this.draw(); }
+  fail(i, why, falling = false) { this.falling = falling; this.mistakes++; sfx.wrong(); this.bad = i; this.running = false; this.move = null; this.tell(why); this.reset = 0.9; this.draw(); }
   arrive() {
     const { n } = this.move; this.move = null;
-    if (!n.ok) return this.fail(this.pc, n.rock ? `Step ${this.pc + 1}: bump! There is a rock. Tap that step to change it.` : `Step ${this.pc + 1}: splash! No path there. Tap that step to change it.`, !n.rock);
+    if (!n.ok) return this.fail(this.pc, n.rock ? `Step ${this.pc + 1}: bump! Tap the red step to change it.` : `Step ${this.pc + 1}: splash! Tap the red step to change it.`, !n.rock);
     this.s = n; const k = `${n.x},${n.y}`, d = this.gemMesh[k];
     if (d?.visible) { d.visible = false; this.got.push(k); sfx.gem(); this.burst.pop(d.position, 12, 3); }
     if (n.x === this.m.goal[0] && n.y === this.m.goal[1]) {
-      if (this.got.length < this.m.gems.length) return this.fail(this.pc, 'You found the pup, but a gem is still out there. Get every gem first.');
+      if (this.got.length < this.m.gems.length) return this.fail(this.pc, 'You missed a gem. Get the gem first.');
       sfx.right(); this.coins += 12; this.won = 1.5; this.burst.pop(this.pup.position, 40, 5); this.ctx.say(['Brilliant plan!', 'You did it!', 'Super thinking!'][this.i % 3], '#2f8f1f');
       return;
     }

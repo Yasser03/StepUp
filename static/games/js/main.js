@@ -1,7 +1,7 @@
 // Block Valley: the home valley, menus, daily play time and the loop that runs each game.
 import { THREE, box, makeScene, makeAnimal, makeRobot, makeTree, makeRock, makeFlower, makeCloud, brickTexture, walkPose, frame, ANIMALS, RARITY, HATS, animalInfo } from './voxel.js';
 import { store, save, msLeft, addPlay, addBonus, playedMinutes, addCoins, setStars, starsFor } from './store.js';
-import { sfx } from './sound.js';
+import { sfx, speak } from './sound.js';
 import { Range, LEVELS as RANGE } from './range.js';
 import { Robo, LEVELS as ROBO } from './robot.js';
 import { Builder, LEVELS as BUILD } from './builder.js';
@@ -10,9 +10,9 @@ const $ = id => document.getElementById(id);
 const canvas = $('stage'), hub = $('hub'), play = $('play'), dlg = $('dlg');
 const view = { w: innerWidth, h: innerHeight };
 const GAMES = [
-  { id: 'range', name: 'Animal Range', skill: 'Sums and sharp eyes', make: Range, levels: RANGE, c: '#ffd02b', d: '#c98f00', how: 'Work out the sum. Aim the ring at the animal with the answer, then press Catch.' },
-  { id: 'robot', name: 'Robo Rescue', skill: 'Plan like a coder', make: Robo, levels: ROBO, c: '#5fe0f0', d: '#1b93a8', how: 'Build a plan with the arrow blocks. The robot follows it one step at a time.' },
-  { id: 'build', name: 'Blueprint Builder', skill: 'Think in 3D', make: Builder, levels: BUILD, c: '#ff9a5c', d: '#c25a1c', how: 'Look at the front plan and the side plan. Build one shape that matches both.' },
+  { id: 'range', name: 'Animal Range', skill: 'Sums and sharp eyes', make: Range, levels: RANGE, c: '#ffd02b', d: '#c98f00', how: 'Find the animal with the answer. Tap it, then press Catch.' },
+  { id: 'robot', name: 'Robo Rescue', skill: 'Plan like a coder', make: Robo, levels: ROBO, c: '#5fe0f0', d: '#1b93a8', how: 'Help the robot find the pup. Tap the arrows, then press Go.' },
+  { id: 'build', name: 'Blueprint Builder', skill: 'Think in 3D', make: Builder, levels: BUILD, c: '#ff9a5c', d: '#c25a1c', how: 'Look at the picture. Build the same shape with blocks.' },
 ];
 const star = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}"><path d="M12 2l3 6.6 7.1.8-5.300 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L1.900 9.400 9 8.600z" stroke-linejoin="round"/></svg>`;
 const stars = n => `<div class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map(i => star(i <= n)).join('')}</div>`;
@@ -93,6 +93,7 @@ class Valley {
 }
 
 function showHub() {
+  speak('');
   game?.dispose(); game = null; current = null;
   $('ui').innerHTML = ''; play.hidden = true; hub.hidden = false;
   const night = msLeft() <= 0;
@@ -117,7 +118,7 @@ function levelMenu(g) {
     const ready = l.rounds || l.maps || l.plans;
     return `<button data-l="${i}" ${ready ? '' : 'disabled'}><b>${i + 1}</b>${l.name}${ready ? stars(starsFor(g.id, i + 1)) : '<span>Coming soon</span>'}</button>`;
   }).join('')}</div><div class="row"><button class="soft" data-x>Back</button></div>`);
-  on('[data-x]', () => dlg.close()); on('[data-l]', b => start(g, +b.dataset.l));
+  speak(g.how); on('[data-x]', () => dlg.close()); on('[data-l]', b => start(g, +b.dataset.l));
 }
 
 function animalBook() {
@@ -164,11 +165,11 @@ let sayTimer;
 const ctx = {
   ui: $('ui'), view,
   progress(i, n) { $('dots').innerHTML = Array.from({ length: n }, (_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join(''); $('dots').setAttribute('aria-label', `Round ${Math.min(i + 1, n)} of ${n}`); },
-  say(text, color) { const e = $('say'); e.textContent = text; e.style.color = color || ''; e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 1500); },
+  say(text, color, extra = '') { speak(`${text} ${extra}`); const e = $('say'); e.textContent = text; e.style.color = color || ''; e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 1500); },
   panelInset(p) { const r = p.getBoundingClientRect(), tall = r.width >= view.w - 2; return { top: 60, right: tall ? 0 : r.width, bottom: tall ? r.height : 0 }; },
   done(r) {
     const { g, level } = current, n = r.mistakes <= 1 ? 3 : r.mistakes <= 4 ? 2 : 1;
-    addCoins(r.coins); setStars(g.id, level + 1, n); sfx.win(); game.over = true;
+    addCoins(r.coins); setStars(g.id, level + 1, n); sfx.win(); setTimeout(() => speak(r.line), 900); game.over = true;
     const more = msLeft() > 0;
     open(`<div class="win"><h2>${['Level done!', 'Great work!', 'Amazing!'][n - 1]}</h2>${stars(n)}<p>${r.line} You earned ${r.coins} coins.</p>
       ${r.found.length ? `<div class="pics">${[...new Set(r.found)].map(id => `<img src="${pics[id]}" alt="${animalInfo(id).name}">`).join('')}</div>` : ''}
