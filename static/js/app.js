@@ -392,7 +392,7 @@ const Router = {
     if (page === 'dashboard')    initDashboard();
     if (page === 'achievements') initAchievements();
 
-    document.querySelectorAll('.nav-link').forEach(link => {
+    document.querySelectorAll('.nav-link[data-page]').forEach(link => {
       const linkPage = link.dataset.page || link.getAttribute('href')?.slice(1) || '';
       link.classList.toggle('active', linkPage === page);
     });
@@ -932,7 +932,7 @@ document.addEventListener('DOMContentLoaded', () => {
   State.load();
 
   // Navigation links
-  document.querySelectorAll('.nav-link').forEach(link => {
+  document.querySelectorAll('.nav-link[data-page]').forEach(link => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
       const page = link.dataset.page || link.getAttribute('href')?.slice(1) || 'home';

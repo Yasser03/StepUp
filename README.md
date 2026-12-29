@@ -65,3 +65,16 @@ Visit `http://localhost:5000` in your browser.
 ## License
 
 This project is licensed under the MIT License.
+
+## Block Valley (`/games`)
+
+Three 3D brain games in `static/games`, built with Three.js (vendored, no build step):
+
+| Game | File | Trains |
+| --- | --- | --- |
+| Animal Range | `js/range.js` | Mental maths; answers also count in the Kumon Math dashboard |
+| Robo Rescue | `js/robot.js` | Planning and debugging |
+| Blueprint Builder | `js/builder.js` | Spatial thinking |
+
+Each game has five levels listed in its `LEVELS` array, with level 1 ready. A level opens as soon as it has
+content (`rounds` and `ask`, `maps`, or `plans`). Parents set the daily play time from the Parents button.

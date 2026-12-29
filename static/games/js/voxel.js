@@ -1,0 +1,286 @@
+// Block models and scene helpers shared by the valley and the three games.
+import * as THREE from '../vendor/three.module.min.js';
+
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+const mats = new Map();
+export const mat = c => {
+  if (!mats.has(c)) mats.set(c, new THREE.MeshLambertMaterial({ color: c }));
+  return mats.get(c);
+};
+// w,h,d = size; x,y,z = centre
+export function box(parent, w, h, d, x, y, z, color) {
+  const m = new THREE.Mesh(BOX, typeof color === 'object' ? color : mat(color));
+  m.scale.set(w, h, d);
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+
+const blobMat = new THREE.MeshBasicMaterial({ color: 0x123018, transparent: true, opacity: 0.22, depthWrite: false });
+const blobGeo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+export function shadow(parent, r, x = 0, z = 0, y = 0.02) {
+  const m = new THREE.Mesh(blobGeo, blobMat);
+  m.scale.set(r, 1, r);
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+
+// ----- Animals: all face +z, stand on y = 0 -----
+function eyes(h, w, y, z, s = 0.09) {
+  for (const x of [-w, w]) {
+    box(h, s * 1.5, s * 1.7, 0.02, x, y, z, 0xffffff);
+    box(h, s, s * 1.2, 0.03, x, y - 0.01, z + 0.01, 0x1b1b2b);
+  }
+}
+function quad(o) {
+  const g = new THREE.Group(), [w, h, l] = o.body, lh = o.leg;
+  g.legs = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const p = new THREE.Group();
+    p.position.set(sx * (w / 2 - 0.13), lh, sz * (l / 2 - 0.15));
+    box(p, 0.22, lh, 0.22, 0, -lh / 2, 0, o.legC ?? o.c);
+    box(p, 0.24, 0.1, 0.24, 0, -lh + 0.05, 0, o.hoof ?? o.legC ?? o.c);
+    p.phase = sx * sz;
+    g.add(p); g.legs.push(p);
+  }
+  box(g, w, h, l, 0, lh + h / 2, 0, o.c);
+  if (o.belly) box(g, w * 0.7, h * 0.5, l * 0.9, 0, lh + h * 0.22, 0, o.belly);
+  const [hw, hh, hd] = o.head, H = new THREE.Group();
+  H.position.set(0, lh + h + (o.up ?? 0), l / 2 + hd * 0.2);
+  box(H, hw, hh, hd, 0, 0, 0, o.hc ?? o.c);
+  eyes(H, hw * 0.28, hh * 0.12, hd / 2 + 0.005);
+  g.add(H); g.head = H; g.headTop = hh / 2;
+  o.more?.(g, H, { w, h, l, lh, hw, hh, hd });
+  return g;
+}
+function bird(o) {
+  const g = new THREE.Group(), [w, h, d] = o.body;
+  g.legs = [];
+  for (const sx of [-1, 1]) {
+    const p = new THREE.Group();
+    p.position.set(sx * w * 0.24, 0.2, 0);
+    box(p, 0.12, 0.2, 0.12, 0, -0.1, 0, o.feet);
+    box(p, 0.22, 0.07, 0.32, 0, -0.17, 0.08, o.feet);
+    p.phase = sx; g.add(p); g.legs.push(p);
+  }
+  box(g, w, h, d, 0, 0.2 + h / 2, 0, o.c);
+  box(g, w * 0.72, h * 0.7, 0.05, 0, 0.2 + h * 0.4, d / 2 + 0.02, o.belly);
+  for (const sx of [-1, 1]) box(g, 0.12, h * 0.6, d * 0.7, sx * (w / 2 + 0.05), 0.2 + h * 0.52, 0, o.wing);
+  const [hw, hh, hd] = o.head, H = new THREE.Group();
+  H.position.set(0, 0.2 + h + hh / 2 - 0.05, 0.04);
+  box(H, hw, hh, hd, 0, 0, 0, o.hc ?? o.c);
+  o.face?.(H, hw, hh, hd);
+  eyes(H, hw * 0.25, hh * 0.1, hd / 2 + 0.05, o.eye ?? 0.09);
+  box(H, 0.16, 0.12, 0.2, 0, -hh * 0.18, hd / 2 + 0.1, o.beak);
+  g.add(H); g.head = H; g.headTop = hh / 2;
+  return g;
+}
+const ears = (H, x, y, w, h, c, inner) => {
+  for (const s of [-1, 1]) {
+    box(H, w, h, 0.12, s * x, y, 0, c);
+    if (inner) box(H, w * 0.5, h * 0.7, 0.02, s * x, y, 0.07, inner);
+  }
+};
+const snout = (H, w, h, d, y, z, c, nose) => {
+  box(H, w, h, d, 0, y, z + d / 2, c);
+  if (nose) box(H, w * 0.4, h * 0.4, 0.04, 0, y + h * 0.25, z + d + 0.01, nose);
+};
+
+const MODELS = {
+  chicken: () => bird({ body: [0.62, 0.6, 0.75], c: 0xffffff, belly: 0xfff3d6, wing: 0xf1e7d2, feet: 0xffa21f, beak: 0xffa21f, head: [0.42, 0.45, 0.4], eye: 0.07,
+    face: (H, w, h) => { box(H, 0.12, 0.2, 0.3, 0, h / 2 + 0.08, 0, 0xf0392b); box(H, 0.12, 0.15, 0.08, 0, -h * 0.5, 0.24, 0xf0392b); } }),
+  pig: () => quad({ body: [0.85, 0.68, 1.15], leg: 0.3, c: 0xff9fbd, hoof: 0xc96586, head: [0.7, 0.6, 0.5],
+    more: (g, H, m) => { snout(H, 0.36, 0.24, 0.12, -0.1, m.hd / 2, 0xff7fa6, 0xb84a70); ears(H, 0.25, 0.33, 0.18, 0.16, 0xff7fa6); box(g, 0.1, 0.1, 0.2, 0, m.lh + 0.5, -m.l / 2 - 0.1, 0xff7fa6); } }),
+  rabbit: () => quad({ body: [0.55, 0.5, 0.75], leg: 0.22, c: 0xe9dccb, belly: 0xffffff, head: [0.5, 0.45, 0.42], up: 0.1,
+    more: (g, H, m) => { ears(H, 0.13, 0.5, 0.14, 0.6, 0xe9dccb, 0xffa9bd); box(H, 0.1, 0.07, 0.04, 0, -0.06, m.hd / 2 + 0.02, 0xff7f9f); box(g, 0.24, 0.24, 0.2, 0, m.lh + 0.35, -m.l / 2 - 0.08, 0xffffff); } }),
+  sheep: () => quad({ body: [0.95, 0.8, 1.15], leg: 0.34, c: 0xfaf6ee, legC: 0x3f3a44, head: [0.5, 0.52, 0.45], hc: 0x3f3a44,
+    more: (g, H) => { box(H, 0.56, 0.22, 0.4, 0, 0.3, -0.05, 0xfaf6ee); ears(H, 0.33, 0.08, 0.18, 0.12, 0x3f3a44); } }),
+  fox: () => quad({ body: [0.55, 0.5, 1], leg: 0.32, c: 0xff7a21, legC: 0x5a2d16, belly: 0xffffff, head: [0.58, 0.48, 0.45], up: 0.08,
+    more: (g, H, m) => { snout(H, 0.26, 0.18, 0.24, -0.12, m.hd / 2, 0xffffff, 0x1b1b2b); ears(H, 0.19, 0.34, 0.17, 0.24, 0xff7a21, 0x5a2d16);
+      const t = box(g, 0.26, 0.26, 0.6, 0, m.lh + 0.42, -m.l / 2 - 0.25, 0xff7a21); t.rotation.x = 0.4; box(g, 0.22, 0.22, 0.2, 0, m.lh + 0.58, -m.l / 2 - 0.58, 0xffffff); } }),
+  cow: () => quad({ body: [0.95, 0.8, 1.4], leg: 0.42, c: 0xffffff, hoof: 0x3b3340, head: [0.62, 0.58, 0.5], up: 0.06,
+    more: (g, H, m) => { snout(H, 0.5, 0.26, 0.12, -0.17, m.hd / 2, 0xffb3c4, 0xd57c92); ears(H, 0.42, 0.12, 0.22, 0.14, 0x3b3340); for (const s of [-1, 1]) box(H, 0.09, 0.2, 0.09, s * 0.2, 0.38, 0, 0xf2dfae);
+      box(g, 0.98, 0.4, 0.42, 0, m.lh + 0.62, 0.15, 0x3b3340); box(g, 0.98, 0.34, 0.3, 0, m.lh + 0.35, -0.45, 0x3b3340); } }),
+  panda: () => quad({ body: [0.95, 0.8, 1.1], leg: 0.32, c: 0xffffff, legC: 0x24242e, head: [0.8, 0.68, 0.55], up: 0.1,
+    more: (g, H, m) => { ears(H, 0.32, 0.4, 0.22, 0.2, 0x24242e); for (const s of [-1, 1]) box(H, 0.24, 0.26, 0.01, s * 0.22, 0.06, m.hd / 2, 0x24242e); box(H, 0.14, 0.09, 0.06, 0, -0.12, m.hd / 2 + 0.02, 0x24242e); box(g, 0.98, 0.83, 0.32, 0, m.lh + 0.4, 0.3, 0x24242e); } }),
+  deer: () => quad({ body: [0.6, 0.6, 1.1], leg: 0.65, c: 0xb9713a, belly: 0xf3dcbb, hoof: 0x4b2c17, head: [0.42, 0.44, 0.45], up: 0.32,
+    more: (g, H, m) => { box(g, 0.28, 0.6, 0.28, 0, m.lh + m.h + 0.05, m.l / 2 - 0.08, 0xb9713a); snout(H, 0.24, 0.2, 0.18, -0.08, m.hd / 2, 0xf3dcbb, 0x2b1a12); ears(H, 0.28, 0.14, 0.2, 0.12, 0xb9713a);
+      for (const s of [-1, 1]) { box(H, 0.07, 0.5, 0.07, s * 0.15, 0.45, -0.05, 0xf2dfae); box(H, 0.24, 0.07, 0.07, s * 0.26, 0.5, -0.05, 0xf2dfae); box(H, 0.07, 0.2, 0.07, s * 0.36, 0.6, -0.05, 0xf2dfae); } } }),
+  owl: () => bird({ body: [0.75, 0.75, 0.6], c: 0x9a6a3c, belly: 0xf0d6a6, wing: 0x7a4f29, feet: 0xffa21f, beak: 0xffb52e, head: [0.75, 0.52, 0.55], eye: 0.13,
+    face: (H, w, h, d) => { ears(H, 0.27, h / 2 + 0.08, 0.14, 0.2, 0x7a4f29); for (const s of [-1, 1]) box(H, 0.32, 0.34, 0.05, s * 0.18, 0.04, d / 2 + 0.01, 0xf0d6a6); } }),
+  penguin: () => bird({ body: [0.7, 0.8, 0.6], c: 0x26324f, belly: 0xffffff, wing: 0x1a2440, feet: 0xffa21f, beak: 0xffa21f, head: [0.6, 0.48, 0.52],
+    face: (H, w, h, d) => box(H, 0.46, 0.3, 0.04, 0, -0.02, d / 2 + 0.01, 0xffffff) }),
+  lion: () => quad({ body: [0.8, 0.7, 1.3], leg: 0.42, c: 0xffc53a, belly: 0xffe7a3, head: [0.6, 0.56, 0.5], up: 0.2,
+    more: (g, H, m) => { box(H, 1.05, 1.05, 0.32, 0, 0, -0.16, 0xe8761a); box(H, 0.84, 1.24, 0.24, 0, 0, -0.18, 0xe8761a); snout(H, 0.32, 0.22, 0.14, -0.13, m.hd / 2, 0xffe7a3, 0x5a2d16);
+      const t = box(g, 0.1, 0.1, 0.7, 0, m.lh + 0.7, -m.l / 2 - 0.25, 0xffc53a); t.rotation.x = 0.5; box(g, 0.22, 0.22, 0.22, 0, m.lh + 0.9, -m.l / 2 - 0.58, 0xe8761a); } }),
+  dragon: () => quad({ body: [0.8, 0.75, 1.35], leg: 0.4, c: 0x8d4bff, belly: 0xffd84a, head: [0.64, 0.56, 0.6], up: 0.28,
+    more: (g, H, m) => { box(g, 0.36, 0.5, 0.36, 0, m.lh + m.h + 0.05, m.l / 2 - 0.05, 0x8d4bff); snout(H, 0.42, 0.26, 0.24, -0.12, m.hd / 2, 0xa974ff, 0x4a1fa8); for (const s of [-1, 1]) { box(H, 0.1, 0.32, 0.1, s * 0.2, 0.4, -0.12, 0xffd84a);
+      const wg = box(g, 0.95, 0.08, 0.65, s * 0.8, m.lh + 0.95, -0.05, 0xff5a8a); wg.rotation.z = s * 0.5; }
+      for (const z of [0.3, -0.05, -0.4]) box(g, 0.12, 0.2, 0.18, 0, m.lh + m.h + 0.1, z, 0xffd84a); box(g, 0.28, 0.28, 0.6, 0, m.lh + 0.3, -m.l / 2 - 0.28, 0x8d4bff); box(g, 0.16, 0.16, 0.4, 0, m.lh + 0.3, -m.l / 2 - 0.72, 0xffd84a); } }),
+  robodog: () => quad({ body: [0.6, 0.5, 1], leg: 0.34, c: 0xdfe7f2, legC: 0x5c6d8c, belly: 0x2fd3e8, head: [0.62, 0.5, 0.45], hc: 0xdfe7f2, up: 0.16,
+    more: (g, H, m) => { ears(H, 0.35, 0.02, 0.12, 0.36, 0x2f7bff); snout(H, 0.3, 0.18, 0.16, -0.12, m.hd / 2, 0x5c6d8c, 0x1b1b2b); box(H, 0.05, 0.26, 0.05, 0, 0.36, 0, 0x5c6d8c); box(H, 0.13, 0.13, 0.13, 0, 0.52, 0, 0xff4a3d); box(g, 0.1, 0.4, 0.1, 0, m.lh + 0.6, -m.l / 2, 0x2f7bff); } }),
+  elephant: () => quad({ body: [1.15, 1, 1.5], leg: 0.5, c: 0x8fa3bd, hoof: 0xe9eef6, head: [0.8, 0.78, 0.6], up: 0.05,
+    more: (g, H, m) => { for (const s of [-1, 1]) { box(H, 0.5, 0.66, 0.1, s * 0.62, 0.04, -0.1, 0x8fa3bd); box(H, 0.34, 0.48, 0.02, s * 0.62, 0.02, -0.04, 0xffb3c4); box(H, 0.09, 0.1, 0.34, s * 0.24, -0.26, m.hd / 2 + 0.12, 0xffffff); }
+      box(H, 0.26, 0.6, 0.24, 0, -0.32, m.hd / 2 + 0.1, 0x8fa3bd); box(H, 0.24, 0.2, 0.34, 0, -0.6, m.hd / 2 + 0.22, 0x8fa3bd); } }),
+};
+
+export const ANIMALS = [
+  { id: 'chicken', name: 'Chicken', rarity: 0 }, { id: 'pig', name: 'Pig', rarity: 0 },
+  { id: 'rabbit', name: 'Rabbit', rarity: 0 }, { id: 'sheep', name: 'Sheep', rarity: 0 },
+  { id: 'fox', name: 'Fox', rarity: 1 }, { id: 'cow', name: 'Cow', rarity: 1 }, { id: 'panda', name: 'Panda', rarity: 1 },
+  { id: 'deer', name: 'Deer', rarity: 2 }, { id: 'owl', name: 'Owl', rarity: 2 }, { id: 'penguin', name: 'Penguin', rarity: 2 },
+  { id: 'lion', name: 'Lion', rarity: 3 }, { id: 'dragon', name: 'Dragon', rarity: 3 },
+  { id: 'robodog', name: 'Robo-pup', rarity: 3, from: 'Finish Robo Rescue' },
+  { id: 'elephant', name: 'Elephant', rarity: 3, from: 'Finish Blueprint Builder' },
+];
+export const RARITY = [
+  { name: 'Common', color: '#2f8f1f', coins: 5 }, { name: 'Uncommon', color: '#0b7fc4', coins: 10 },
+  { name: 'Rare', color: '#8b3fe0', coins: 20 }, { name: 'Legendary', color: '#d96a00', coins: 40 },
+];
+export const animalInfo = id => ANIMALS.find(a => a.id === id);
+
+export const HATS = [
+  { id: 'cap', name: 'Cap', price: 40 }, { id: 'party', name: 'Party hat', price: 60 },
+  { id: 'wizard', name: 'Wizard hat', price: 100 }, { id: 'crown', name: 'Crown', price: 150 },
+];
+function hat(id) {
+  const g = new THREE.Group();
+  if (id === 'cap') { box(g, 0.5, 0.2, 0.46, 0, 0.1, 0, 0xf0392b); box(g, 0.46, 0.06, 0.26, 0, 0.04, 0.32, 0xc42318); box(g, 0.1, 0.06, 0.1, 0, 0.23, 0, 0xffffff); }
+  if (id === 'party') { [[0.42, 0x2fd3e8], [0.3, 0xffd02b], [0.18, 0xff5a8a]].forEach(([w, c], i) => box(g, w, 0.18, w, 0, 0.09 + i * 0.18, 0, c)); box(g, 0.14, 0.14, 0.14, 0, 0.6, 0, 0xffffff); }
+  if (id === 'wizard') { box(g, 0.8, 0.07, 0.8, 0, 0.04, 0, 0x3b2fa8); [0.46, 0.34, 0.2].forEach((w, i) => box(g, w, 0.22, w, 0, 0.18 + i * 0.22, -i * 0.04, 0x4c3ed0)); box(g, 0.48, 0.08, 0.48, 0, 0.12, 0, 0xffd02b); }
+  if (id === 'crown') { box(g, 0.5, 0.16, 0.46, 0, 0.08, 0, 0xffc91f); for (const x of [-0.2, 0, 0.2]) box(g, 0.1, 0.16, 0.46, x, 0.24, 0, 0xffc91f); box(g, 0.1, 0.1, 0.03, 0, 0.1, 0.24, 0xf0392b); }
+  return g;
+}
+
+export function makeAnimal(id, hatId) {
+  const g = MODELS[id]();
+  g.kind = id;
+  shadow(g, 0.75);
+  if (hatId) { const h = hat(hatId); h.position.y = g.headTop; g.head.add(h); }
+  return g;
+}
+export function walkPose(a, t, amount = 1) {
+  for (const l of a.legs) l.rotation.x = Math.sin(t * 9) * 0.55 * l.phase * amount;
+}
+
+export function makeRobot() {
+  const g = new THREE.Group();
+  g.legs = [];
+  for (const s of [-1, 1]) {
+    const p = new THREE.Group(); p.position.set(s * 0.16, 0.24, 0);
+    box(p, 0.18, 0.24, 0.26, 0, -0.12, 0, 0x33415f); p.phase = s; g.add(p); g.legs.push(p);
+  }
+  box(g, 0.6, 0.42, 0.42, 0, 0.45, 0, 0xffc91f);
+  box(g, 0.3, 0.2, 0.02, 0, 0.47, 0.22, 0x33415f); box(g, 0.1, 0.1, 0.03, -0.06, 0.47, 0.22, 0x34e27a); box(g, 0.1, 0.1, 0.03, 0.08, 0.47, 0.22, 0xff4a3d);
+  box(g, 0.34, 0.3, 0.14, 0, 0.46, -0.27, 0xff5a2b);
+  for (const s of [-1, 1]) box(g, 0.13, 0.34, 0.2, s * 0.38, 0.42, 0, 0x33415f);
+  const H = new THREE.Group(); H.position.set(0, 0.88, 0);
+  box(H, 0.56, 0.4, 0.42, 0, 0, 0, 0xffffff); box(H, 0.46, 0.22, 0.02, 0, 0, 0.22, 0x1d2a5b);
+  for (const s of [-1, 1]) box(H, 0.1, 0.12, 0.02, s * 0.11, 0, 0.235, 0x2fe3ff);
+  box(H, 0.05, 0.16, 0.05, 0, 0.28, 0, 0x33415f); box(H, 0.12, 0.12, 0.12, 0, 0.4, 0, 0xff5a2b);
+  g.add(H); g.head = H;
+  shadow(g, 0.45);
+  return g;
+}
+
+export function makeTree(s = 1, c = 0x25b53c) {
+  const g = new THREE.Group();
+  box(g, 0.4, 1.4, 0.4, 0, 0.7, 0, 0x8a5428);
+  box(g, 1.9, 1.1, 1.9, 0, 1.8, 0, c); box(g, 1.3, 0.8, 1.3, 0.1, 2.7, -0.05, c);
+  box(g, 0.9, 0.7, 0.9, 0.9, 1.6, 0.5, 0x1f9d34);
+  shadow(g, 1.4); g.scale.setScalar(s);
+  return g;
+}
+export function makeRock(s = 1) {
+  const g = new THREE.Group();
+  box(g, 1.2, 0.7, 1, 0, 0.35, 0, 0x9aa8bd); box(g, 0.7, 0.5, 0.6, 0.15, 0.9, -0.05, 0xb3bfd1);
+  shadow(g, 0.95); g.scale.setScalar(s);
+  return g;
+}
+export function makeFlower(c) {
+  const g = new THREE.Group();
+  box(g, 0.06, 0.3, 0.06, 0, 0.15, 0, 0x1f9d34); box(g, 0.26, 0.1, 0.26, 0, 0.34, 0, c); box(g, 0.1, 0.12, 0.1, 0, 0.36, 0, 0xffe25a);
+  return g;
+}
+export function makeCloud(s = 1) {
+  const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  box(g, 5, 1.2, 2, 0, 0, 0, m); box(g, 3, 1.2, 1.8, 0.4, 0.9, 0, m); box(g, 2, 0.9, 1.6, -2.6, -0.1, 0.2, m);
+  g.scale.setScalar(s);
+  return g;
+}
+
+// Checkerboard with toy-brick studs
+export function brickTexture(c1, c2, rx, ry) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const x = cv.getContext('2d');
+  for (let i = 0; i < 4; i++) {
+    const px = (i % 2) * 128, py = (i >> 1) * 128;
+    x.fillStyle = (i % 2) ^ (i >> 1) ? c2 : c1;
+    x.fillRect(px, py, 128, 128);
+    for (let k = 0; k < 16; k++) {
+      const cx = px + 16 + (k % 4) * 32, cy = py + 16 + (k >> 2) * 32;
+      x.fillStyle = 'rgba(0,0,0,.10)'; x.beginPath(); x.arc(cx + 1.5, cy + 2.5, 9, 0, 7); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.13)'; x.beginPath(); x.arc(cx, cy, 8, 0, 7); x.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4;
+  return t;
+}
+
+// A number or word on a rounded tag that always faces the player
+export function makeTag(text, bg = '#ffffff', fg = '#1d2a5b', h = 1) {
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), font = '700 92px Fredoka, "Arial Rounded MT Bold", sans-serif';
+  x.font = font;
+  const w = Math.max(150, Math.ceil(x.measureText(text).width) + 72);
+  cv.width = w; cv.height = 132;
+  x.fillStyle = '#1d2a5b'; x.beginPath(); x.roundRect(0, 4, w, 128, 38); x.fill();
+  x.fillStyle = bg; x.beginPath(); x.roundRect(7, 9, w - 14, 108, 31); x.fill();
+  x.font = font; x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, 67);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+  s.scale.set(h * w / 132, h, 1); s.aspect = w / 132; s.renderOrder = 5;
+  s.free = () => { t.dispose(); s.material.dispose(); s.removeFromParent(); };
+  return s;
+}
+
+export function makeScene(sky, night = false) {
+  const s = new THREE.Scene();
+  s.background = new THREE.Color(sky);
+  s.add(new THREE.HemisphereLight(night ? 0x7f8fe0 : 0xffffff, night ? 0x1c2350 : 0x9fc46a, night ? 1.1 : 2.1));
+  const d = new THREE.DirectionalLight(night ? 0xaebcff : 0xfff1d0, night ? 0.9 : 2.2);
+  d.position.set(-6, 12, 9); s.add(d);
+  return s;
+}
+
+// Aim the camera so a ball of radius r fills the part of the screen that panels leave free
+export function frame(cam, view, inset, target, r, yaw, pitch) {
+  const { w, h } = view, freeW = Math.max(80, w - inset.right), freeH = Math.max(80, h - inset.top - inset.bottom);
+  const k = Math.tan(cam.fov * Math.PI / 360) * Math.min(freeH, freeW) / h, d = r / k;
+  cam.position.set(target.x + d * Math.sin(yaw) * Math.cos(pitch), target.y + d * Math.sin(pitch), target.z + d * Math.cos(yaw) * Math.cos(pitch));
+  cam.lookAt(target.x, target.y, target.z);
+  cam.aspect = w / h;
+  cam.setViewOffset(w, h, inset.right / 2, (inset.bottom - inset.top) / 2, w, h);
+}
+
+// Little cubes that burst out and fall
+export class Burst {
+  constructor(scene) { this.scene = scene; this.bits = []; }
+  pop(p, n = 26, power = 5) {
+    const colors = [0xffd02b, 0xff5a2b, 0x2fd3e8, 0x34c759, 0xff5a8a, 0xffffff];
+    for (let i = 0; i < n; i++) {
+      const s = 0.1 + Math.random() * 0.14, m = box(this.scene, s, s, s, p.x, p.y, p.z, colors[i % 6]);
+      m.v = new THREE.Vector3((Math.random() - 0.5) * power, Math.random() * power + 1, (Math.random() - 0.5) * power); m.life = 1.3;
+      this.bits.push(m);
+    }
+  }
+  update(dt) {
+    this.bits = this.bits.filter(m => {
+      m.life -= dt; m.v.y -= 11 * dt; m.position.addScaledVector(m.v, dt); m.rotation.x += dt * 6; m.rotation.y += dt * 5;
+      if (m.life <= 0) m.removeFromParent();
+      return m.life > 0;
+    });
+  }
+}
+export { THREE };

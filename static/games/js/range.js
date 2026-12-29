@@ -1,0 +1,219 @@
+// Animal Range: work out the sum, aim, and catch the animal carrying the answer.
+import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
+import { store, recordAnswer, addAnimal } from './store.js';
+import { sfx } from './sound.js';
+
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[rnd(0, a.length - 1)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// Question makers return the sum, near-miss answers, and a tip that teaches without giving it away
+const add = (a, b) => ({ subject: 'addition', text: `${a} + ${b}`, answer: a + b, near: [a + b + 1, a + b - 1, a + b + 10, a + b + 2, a + b - 2, a + b - 10],
+  tip: a < 10 && b < 10 && a + b > 10 ? `Make 10 first: ${a} + ${10 - a} = 10. How many are left to add?` : `Add the ones first, then the tens.` });
+const sub = (a, b) => ({ subject: 'subtraction', text: `${a} − ${b}`, answer: a - b, near: [a - b + 1, a - b - 1, a - b + 2, a - b + 10, a - b - 2, a + b], tip: `Start at ${b} and count up to ${a}.` });
+const mul = (a, b) => ({ subject: 'multiplication', text: `${a} × ${b}`, answer: a * b, near: [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, a + b, a * b + 10, a * b + 1],
+  tip: `Count in ${a}s: ${a}, ${a * 2}, ${a * 3} … ${b} jumps.` });
+
+// Levels are data. To open level 2, give it `rounds` and `ask`.
+export const LEVELS = [
+  { name: 'Green Valley', rounds: [0, 0, 1, 1, 2, 2, 3], ask: [
+    () => add(rnd(4, 9), rnd(3, 9)),
+    () => (Math.random() < 0.5 ? sub(rnd(11, 19), rnd(3, 9)) : mul(pick([2, 5, 10]), rnd(3, 9))),
+    () => (Math.random() < 0.4 ? add(rnd(14, 48), rnd(5, 9)) : mul(pick([3, 4]), rnd(3, 9))),
+    () => mul(pick([4, 6, 7]), rnd(6, 9)),
+  ] },
+  { name: 'Sandy Dunes' }, { name: 'Snow Peak' }, { name: 'Jungle River' }, { name: 'Dino Valley' },
+];
+
+export class Range {
+  constructor(ctx, level) {
+    this.ctx = ctx; this.level = LEVELS[level];
+    this.scene = makeScene(0x5cc2ff);
+    this.scene.fog = new THREE.Fog(0x9fdcff, 45, 120);
+    this.cam = new THREE.PerspectiveCamera(60, 1, 0.1, 200);
+    this.cam.position.set(0, 3.4, 4); this.cam.rotation.order = 'YXZ';
+    this.yaw = 0; this.pitch = -0.1; this.zoom = 1; this.goal = null;
+    this.animals = []; this.flying = []; this.floats = [];
+    this.round = 0; this.mistakes = 0; this.combo = 0; this.coins = 0; this.found = []; this.tricky = [];
+    this.burst = new Burst(this.scene);
+    this.buildWorld(); this.buildUI(); this.nextRound();
+  }
+
+  buildWorld() {
+    const s = this.scene, wall = c => new THREE.MeshLambertMaterial({ map: c });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(26, 90).rotateX(-Math.PI / 2), wall(brickTexture('#86e02e', '#7ad326', 7, 24)));
+    ground.position.z = -35; s.add(ground);
+    for (const side of [-1, 1]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(90, 16), wall(brickTexture('#c0914f', '#a97a3c', 12, 2)));
+      m.position.set(side * 13, 8, -35); m.rotation.y = -side * Math.PI / 2; s.add(m);
+      box(s, 2, 0.8, 90, side * 14, 16.2, -35, 0x7ad326);
+    }
+    // Stepped hills close the far end
+    [[26, 5, 0x5fc02a], [20, 9, 0x4fae35], [12, 14, 0x8fa3bd], [7, 18, 0xffffff]].forEach(([w, h, c], i) => box(s, w, h, 4, 0, h / 2, -70 - i * 4, c));
+    for (const [x, y, z, k] of [[-14, 25, -80, 1.6], [12, 30, -90, 2], [2, 22, -75, 1.1]]) { const c = makeCloud(k); c.position.set(x, y, z); s.add(c); }
+    for (const [x, z, k] of [[-11, -7, 0.9], [11, -10, 1], [-11.2, -22, 1.2], [11.2, -27, 1.1], [-10.8, -41, 1.3], [11, -46, 1.4], [-8, -56, 1.3], [7, -58, 1.5]]) { const t = makeTree(k, k > 1.1 ? 0x1fa84a : 0x25b53c); t.position.set(x, 0, z); s.add(t); }
+    for (const [x, z, k] of [[-10.5, -14, 1], [10.8, -18, 1.2], [-11, -32, 1.5], [11, -37, 1.3]]) { const r = makeRock(k); r.position.set(x, 0, z); r.rotation.y = x; s.add(r); }
+    for (let i = 0; i < 26; i++) { const f = makeFlower([0xff5a8a, 0xffffff, 0xffd02b, 0x8d4bff][i % 4]); f.position.set((Math.random() - 0.5) * 22, 0, -4 - Math.random() * 45); s.add(f); }
+  }
+
+  buildUI() {
+    this.ctx.ui.innerHTML = `
+      <div class="ask" aria-live="polite"><small>Catch the animal with the answer</small><b id="r-q"></b><i id="r-tip"></i></div>
+      <div class="ring" id="r-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38"/><path d="M50 2v18M50 80v18M2 50h18M80 50h18"/><circle class="dot" cx="50" cy="50" r="3"/></svg></div>
+      <div class="zoom"><button id="r-in" aria-label="Zoom in">+</button><input id="r-zoom" type="range" min="1" max="3" step="0.1" value="1" aria-label="Zoom"><button id="r-out" aria-label="Zoom out">−</button></div>
+      <button class="fire" id="r-fire"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="8"/><path d="M24 1v11M24 36v11M1 24h11M36 24h11"/></svg>CATCH</button>`;
+    const $ = id => this.ctx.ui.querySelector('#' + id);
+    this.el = { q: $('r-q'), tip: $('r-tip'), ring: $('r-ring'), zoom: $('r-zoom'), fire: $('r-fire') };
+    this.el.zoom.oninput = () => { this.zoom = +this.el.zoom.value; };
+    const step = d => { this.zoom = Math.min(3, Math.max(1, this.zoom + d)); this.el.zoom.value = this.zoom; sfx.tap(); };
+    $('r-in').onclick = () => step(0.5); $('r-out').onclick = () => step(-0.5);
+    this.el.fire.onclick = () => this.fire();
+  }
+
+  nextRound() {
+    const L = this.level;
+    this.ctx.progress(this.round, L.rounds.length);
+    if (this.round >= L.rounds.length) return this.finish();
+    this.animals.forEach(a => { a.tag.free(); a.g.removeFromParent(); });
+    this.animals = [];
+    const tier = L.rounds[this.round];
+    this.q = L.ask[tier](); this.tries = 0; this.busy = false;
+    this.el.q.textContent = `${this.q.text} = ?`; this.el.tip.textContent = this.round ? '' : 'Drag to look around. Tap an animal to aim.';
+    const wild = ANIMALS.filter(a => !a.from);
+    const fresh = wild.filter(a => a.rarity === tier && !this.found.includes(a.id));
+    const newOnes = fresh.filter(a => !store.animals.includes(a.id));
+    const star = pick(newOnes.length ? newOnes : fresh.length ? fresh : wild.filter(a => a.rarity === tier));
+    const others = shuffle(wild.filter(a => a.id !== star.id)).slice(0, 5);
+    const near = shuffle([...new Set(this.q.near)].filter(n => n > 0 && n !== this.q.answer)).slice(0, 5);
+    while (near.length < 5) { const n = this.q.answer + rnd(3, 9) + near.length; if (!near.includes(n)) near.push(n); }
+    const spots = shuffle([0, 1, 2, 3, 4, 5]);
+    [star, ...others].forEach((info, i) => {
+      const ang = (spots[i] - 2.5) * 0.185 + (Math.random() - 0.5) * 0.03;
+      const d = Math.min(15 + Math.random() * 20, 9.5 / Math.abs(Math.tan(ang)));
+      const g = makeAnimal(info.id, store.hats[info.id]), n = i ? near[i - 1] : this.q.answer;
+      g.scale.setScalar(1.35);
+      const a = { g, info, n, d, home: new THREE.Vector3(Math.tan(ang) * d, 0, 4 - d), t: Math.random() * 9, sp: 0.5 + Math.random() * 0.5, grow: -i * 0.07, out: false };
+      a.tag = makeTag(String(n), '#ffffff', '#1d2a5b', 0.75 + d * 0.036);
+      a.tag.position.y = 0; this.scene.add(a.tag); this.scene.add(g); this.animals.push(a);
+    });
+  }
+
+  centre(a) { return new THREE.Vector3(a.g.position.x, 1.2, a.g.position.z); }
+  // Nearest catchable animal to a direction, with a little help for small fingers
+  nearest(dir, help = 1) {
+    let best = null, bestA = 9;
+    for (const a of this.animals) if (!a.out) {
+      const ang = dir.angleTo(this.centre(a).sub(this.cam.position));
+      const tagAng = dir.angleTo(new THREE.Vector3().copy(a.tag.position).sub(this.cam.position));
+      const m = Math.min(ang, tagAng);
+      if (m < Math.max(0.045, 1.15 / a.d) * help && m < bestA) { best = a; bestA = m; }
+    }
+    return best;
+  }
+  look(dir) { return { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.asin(dir.y / dir.length()) }; }
+
+  drag(dx, dy) {
+    this.goal = null;
+    const k = this.cam.fov * Math.PI / 180 / this.ctx.view.h * 1.1;
+    this.yaw += dx * k; this.pitch += dy * k; this.clamp();
+  }
+  clamp() { this.yaw = Math.max(-0.75, Math.min(0.75, this.yaw)); this.pitch = Math.max(-0.4, Math.min(0.25, this.pitch)); }
+  tap(x, y) {
+    const { w, h } = this.ctx.view;
+    const dir = new THREE.Vector3(x / w * 2 - 1, 1 - y / h * 2, 0.5).unproject(this.cam).sub(this.cam.position).normalize();
+    const a = this.nearest(dir, 1.3);
+    if (a) { this.goal = this.look(this.centre(a).sub(this.cam.position)); sfx.tap(); }
+  }
+  key(e) {
+    const s = 0.05 / this.zoom, m = { ArrowLeft: [s, 0], ArrowRight: [-s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key];
+    if (m) { this.goal = null; this.yaw += m[0]; this.pitch += m[1]; this.clamp(); e.preventDefault(); }
+    if (e.key === ' ') { e.preventDefault(); this.fire(); }
+  }
+
+  fire() {
+    if (this.busy || this.flying.length) return;
+    sfx.shoot();
+    const dir = new THREE.Vector3(); this.cam.getWorldDirection(dir);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 10), new THREE.MeshLambertMaterial({ color: 0x8ff0ff, transparent: true, opacity: 0.8 }));
+    const from = this.cam.position.clone().addScaledVector(dir, 1.5); from.y -= 0.7;
+    const to = this.target ? this.centre(this.target) : this.cam.position.clone().addScaledVector(dir, 40);
+    this.scene.add(ball); this.flying.push({ ball, from, to, t: 0, hit: this.target });
+  }
+
+  land(a) {
+    if (!a) return this.ctx.say('Missed! Put the ring on an animal.');
+    const q = this.q, right = a.n === q.answer;
+    if (this.tries === 0) recordAnswer(q.subject, q.text, right);
+    if (right) {
+      this.busy = true; sfx.right();
+      this.combo = this.tries === 0 ? this.combo + 1 : 0;
+      const r = RARITY[a.info.rarity], won = this.tries === 0 ? r.coins + Math.min(this.combo - 1, 5) : Math.ceil(r.coins / 2);
+      this.coins += won; this.found.push(a.info.id);
+      const isNew = addAnimal(a.info.id);
+      this.ctx.say(`${r.name} ${a.info.name}! ${isNew ? 'New friend for your valley' : `+${won} coins`}`, r.color);
+      const bub = new THREE.Mesh(new THREE.SphereGeometry(1.7, 20, 14), new THREE.MeshLambertMaterial({ color: 0x9ff3ff, transparent: true, opacity: 0.4 }));
+      bub.position.copy(a.g.position); bub.position.y = 1.3; this.scene.add(bub);
+      this.burst.pop(this.centre(a), 34, 6);
+      a.tag.visible = false; a.out = true; this.floats.push({ a, bub, t: 0 });
+      this.el.q.textContent = `${q.text} = ${q.answer}`;
+    } else {
+      sfx.wrong(); this.mistakes++; this.tries++; this.combo = 0;
+      a.out = true; a.run = 0;
+      a.tag.free(); a.tag = makeTag('✕ ' + a.n, '#ffb3ab', '#8c1d12', 0.75 + a.d * 0.036); this.scene.add(a.tag);
+      this.el.tip.textContent = q.tip;
+      if (!this.tricky.includes(`${q.text} = ${q.answer}`)) this.tricky.push(`${q.text} = ${q.answer}`);
+      this.ctx.say(`Not ${a.n}. Try again!`);
+    }
+  }
+
+  update(dt, t) {
+    const v = this.ctx.view;
+    if (this.goal) {
+      const k = Math.min(1, dt * 9);
+      this.yaw += (this.goal.yaw - this.yaw) * k; this.pitch += (this.goal.pitch - this.pitch) * k;
+      if (Math.abs(this.goal.yaw - this.yaw) + Math.abs(this.goal.pitch - this.pitch) < 0.002) this.goal = null;
+    }
+    const base = v.h > v.w ? 68 : 56, want = 2 * Math.atan(Math.tan(base * Math.PI / 360) / this.zoom) * 180 / Math.PI;
+    this.cam.fov += (want - this.cam.fov) * Math.min(1, dt * 10);
+    this.cam.aspect = v.w / v.h; this.cam.rotation.set(this.pitch, this.yaw, 0); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
+
+    for (const a of this.animals) {
+      a.grow = Math.min(1, a.grow + dt * 2.6);
+      const s = Math.max(0.001, a.grow < 1 ? a.grow * (1 + 0.35 * Math.sin(a.grow * Math.PI)) : 1);
+      a.g.scale.setScalar(1.35 * s);
+      if (a.caught) continue;
+      if (a.run !== undefined) {              // a wrong animal trots off home, unharmed
+        a.run += dt; a.g.position.z -= dt * 5; a.g.rotation.y = Math.PI; walkPose(a.g, t * 1.6);
+        if (a.run > 2) { a.g.visible = false; a.tag.visible = false; }
+      } else {
+        const u = t * a.sp + a.t, dx = Math.cos(u) * 0.8;
+        a.g.position.set(a.home.x + Math.sin(u) * 0.5, 0, a.home.z + Math.sin(u * 0.7) * 0.5);
+        a.g.rotation.y = dx > 0 ? 0.7 : -0.7; walkPose(a.g, u * 1.2, 0.8);
+      }
+      a.tag.position.set(a.g.position.x, 2.75 + a.tag.scale.y / 2, a.g.position.z);
+    }
+    const dir = new THREE.Vector3(); this.cam.getWorldDirection(dir);
+    this.target = this.busy ? null : this.nearest(dir);
+    this.el.ring.classList.toggle('on', !!this.target);
+
+    this.flying = this.flying.filter(f => {
+      f.t += dt / 0.42; f.ball.position.lerpVectors(f.from, f.to, Math.min(1, f.t)); f.ball.position.y += Math.sin(Math.min(1, f.t) * Math.PI) * 1.2;
+      if (f.t < 1) return true;
+      f.ball.removeFromParent(); this.land(f.hit); return false;
+    });
+    this.floats = this.floats.filter(f => {
+      f.t += dt; f.a.caught = true;
+      f.a.g.position.y = f.t * f.t * 2.6; f.a.g.rotation.y += dt * 3; f.bub.position.y = 1.3 + f.a.g.position.y; f.bub.scale.setScalar(1 + Math.sin(t * 8) * 0.03);
+      if (f.t < 1.7) return true;
+      f.bub.removeFromParent(); this.round++; this.nextRound(); return false;
+    });
+    this.burst.update(dt);
+  }
+  finish() {
+    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: this.found, tricky: this.tricky, skill: 'Mental maths: adding, taking away and times tables.',
+      line: `You caught ${this.found.length} animals${this.mistakes ? '' : ' without a single mistake'}.` });
+  }
+  layout() {}
+  dispose() {}
+  answerFor() { return this.animals.find(a => a.n === this.q.answer); }
+}

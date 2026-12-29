@@ -1,0 +1,86 @@
+// Saved progress for Block Valley. Everything stays in this browser.
+const KEY = 'block_valley_v1';
+const KUMON_KEY = 'kumon_math_state';
+
+const defaults = () => ({
+  coins: 0,
+  animals: ['chicken', 'pig'],      // two friends live in the valley from the start
+  hats: {},                         // animal id -> hat id being worn
+  owned: [],                        // "animal:hat" pairs already bought
+  stars: {},                        // "game:level" -> best stars
+  sound: true,
+  limit: 15,                        // minutes of play a day
+  day: { date: '', ms: 0, bonus: 0 },
+  log: { answers: 0, right: 0, tricky: {} },
+});
+
+const localDate = () => {
+  const d = new Date();
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+};
+
+function load() {
+  const base = defaults();
+  try { return { ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return base; }
+}
+
+export const store = load();
+
+export function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: play on without saving */ }
+}
+
+// ----- Daily play time -----
+function today() {
+  const date = localDate();
+  if (store.day.date !== date) store.day = { date, ms: 0, bonus: 0 };
+  return store.day;
+}
+export const msLeft = () => {
+  const d = today();
+  return Math.max(0, (store.limit + d.bonus) * 60000 - d.ms);
+};
+export const addPlay = ms => { today().ms += ms; };
+export const addBonus = min => { today().bonus += min; save(); };
+export const playedMinutes = () => Math.round(today().ms / 60000);
+
+// ----- Rewards -----
+export const addCoins = n => { store.coins += n; save(); };
+export function addAnimal(id) {
+  if (store.animals.includes(id)) return false;
+  store.animals.push(id);
+  save();
+  return true;
+}
+export function setStars(game, level, n) {
+  const k = `${game}:${level}`;
+  store.stars[k] = Math.max(store.stars[k] || 0, n);
+  save();
+}
+export const starsFor = (game, level) => store.stars[`${game}:${level}`] || 0;
+
+// ----- Maths answers also count in Kumon Math's dashboard and day streak -----
+export function recordAnswer(subject, text, right) {
+  store.log.answers++;
+  if (right) store.log.right++;
+  else store.log.tricky[text] = (store.log.tricky[text] || 0) + 1;
+  save();
+  try {
+    const blank = () => ({ level: 1, total: 0, correct: 0, streak: 0, bestStreak: 0, levelStats: {} });
+    const s = JSON.parse(localStorage.getItem(KUMON_KEY) || 'null') ||
+      { subjects: {}, achievements: [], history: [], totalProblems: 0, dailyStreak: 0, lastPracticeDate: null };
+    const sub = s.subjects[subject] || (s.subjects[subject] = blank());
+    sub.total++;
+    s.totalProblems++;
+    if (right) { sub.correct++; sub.streak++; sub.bestStreak = Math.max(sub.bestStreak, sub.streak); }
+    else sub.streak = 0;
+    // Same UTC day key that app.js uses, so the two never disagree about a day.
+    const day = t => new Date(t).toISOString().slice(0, 10);
+    const now = day(Date.now());
+    if (s.lastPracticeDate !== now) {
+      s.dailyStreak = s.lastPracticeDate === day(Date.now() - 864e5) ? s.dailyStreak + 1 : 1;
+      s.lastPracticeDate = now;
+    }
+    localStorage.setItem(KUMON_KEY, JSON.stringify(s));
+  } catch { /* the game never depends on this */ }
+}

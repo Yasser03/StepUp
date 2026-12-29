@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5cc2ff">
+  <title>Block Valley</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='games/games.css') }}">
+</head>
+<body>
+  <canvas id="stage" tabindex="0" aria-label="Block Valley game"></canvas>
+
+  <main id="hub" hidden>
+    <header>
+      <h1>Block Valley</h1>
+      <nav>
+        <span class="chip"><i class="coin"></i><b id="coins">0</b></span>
+        <button class="chip" id="open-animals">Animals <b id="n-animals"></b></button>
+        <button class="chip" id="open-parents">Parents</button>
+        <button class="chip" id="sound" aria-pressed="true">Sound on</button>
+      </nav>
+    </header>
+    <div class="deck">
+      <p id="sleepy" hidden></p>
+      <div id="cards"></div>
+      <footer><span id="left"></span><a href="{{ url_for('index') }}">Kumon Math</a></footer>
+    </div>
+  </main>
+
+  <section id="play" hidden>
+    <div class="bar">
+      <button id="leave">Leave</button>
+      <div id="dots" role="img"></div>
+      <span class="chip" id="clock"></span>
+    </div>
+    <div id="ui"></div>
+    <div id="say" aria-live="polite"></div>
+  </section>
+
+  <dialog id="dlg"></dialog>
+  <div id="boot"><h1>Block Valley</h1><p id="boot-msg">Waking up the animals…</p></div>
+
+  <script type="module" src="{{ url_for('static', filename='games/js/main.js') }}"></script>
+</body>
+</html>

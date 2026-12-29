@@ -1391,3 +1391,21 @@ h1, h2, h3, h4 {
     gap: 0.5rem;
   }
 }
+
+/* ===== Block Valley link ===== */
+.games-banner { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding-right: 1.25rem; border-radius: var(--radius); overflow: hidden; background: #1d2a5b; color: #fff; text-decoration: none; box-shadow: var(--shadow); transition: var(--transition); }
+.games-banner:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+.games-banner:focus-visible { outline: 4px solid #ffd02b; outline-offset: 3px; }
+.games-banner img { width: 42%; height: 132px; object-fit: cover; flex: none; }
+.games-banner span { flex: 1; line-height: 1.35; font-weight: 700; }
+.games-banner strong { display: block; font-family: 'Fredoka', sans-serif; font-size: 1.4rem; font-weight: 600; }
+.games-banner b { font-family: 'Fredoka', sans-serif; font-weight: 600; background: #ffd02b; color: #1d2a5b; padding: 0.55rem 1.2rem; border-radius: 12px; box-shadow: 0 4px 0 #c98f00; }
+@media (max-width: 480px) {
+  .games-banner { flex-wrap: wrap; padding: 0 0 0.9rem; gap: 0.75rem; }
+  .games-banner img { width: 100%; height: 120px; }
+  .games-banner span { padding-left: 1rem; }
+  .games-banner b { margin-right: 1rem; }
+}
+@media (max-width: 480px) {
+  .navbar .logo-text, .navbar .nav-streak { display: none; }  /* the streak is also on the dashboard */
+}
