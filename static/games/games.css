@@ -124,3 +124,12 @@ dialog .row:last-child { position: sticky; bottom: -22px; background: #fff; marg
   .win .stars svg { width: 44px; height: 44px; } .win .pics img { width: 56px; height: 56px; }
 }
 .ask i:not(:empty) { font-size: 20px; letter-spacing: 1px; }
+
+/* Repeat button and counts (Loop Lagoon) */
+.keys .loop { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-size: 18px; background: #ffb02e; color: var(--ink); box-shadow: 0 4px 0 #b87400; }
+.keys .loop svg { width: 26px; }
+.plan button:has(b) { width: auto; display: flex; align-items: center; gap: 4px; }
+.plan button:has(b) svg { width: 22px; flex: none; }
+.plan b { min-width: 24px; padding: 0 4px; border-radius: 7px; background: #ffb02e; color: var(--ink); font-size: 16px; line-height: 22px; }
+.panel > * { flex: none; }
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) { .keys .loop { min-height: 40px; font-size: 16px; } }

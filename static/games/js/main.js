@@ -11,7 +11,7 @@ const canvas = $('stage'), hub = $('hub'), play = $('play'), dlg = $('dlg');
 const view = { w: innerWidth, h: innerHeight };
 const GAMES = [
   { id: 'range', name: 'Animal Range', skill: 'Sums and sharp eyes', make: Range, levels: RANGE, c: '#ffd02b', d: '#c98f00', how: 'Find the animal with the answer. Tap it, then press Catch.' },
-  { id: 'robot', name: 'Robo Rescue', skill: 'Plan like a coder', make: Robo, levels: ROBO, c: '#5fe0f0', d: '#1b93a8', how: 'Help the robot find the pup. Tap the arrows, then press Go.' },
+  { id: 'robot', name: 'Robo Rescue', skill: 'Plan like a coder', make: Robo, levels: ROBO, c: '#5fe0f0', d: '#1b93a8', how: 'Help the robot find its friend. Tap the arrows, then press Go.' },
   { id: 'build', name: 'Blueprint Builder', skill: 'Think in 3D', make: Builder, levels: BUILD, c: '#ff9a5c', d: '#c25a1c', how: 'Look at the picture. Build the same shape with blocks.' },
 ];
 const star = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}"><path d="M12 2l3 6.6 7.1.8-5.300 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L1.900 9.400 9 8.600z" stroke-linejoin="round"/></svg>`;

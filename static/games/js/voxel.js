@@ -120,6 +120,9 @@ const MODELS = {
       for (const z of [0.3, -0.05, -0.4]) box(g, 0.12, 0.2, 0.18, 0, m.lh + m.h + 0.1, z, 0xffd84a); box(g, 0.28, 0.28, 0.6, 0, m.lh + 0.3, -m.l / 2 - 0.28, 0x8d4bff); box(g, 0.16, 0.16, 0.4, 0, m.lh + 0.3, -m.l / 2 - 0.72, 0xffd84a); } }),
   robodog: () => quad({ body: [0.6, 0.5, 1], leg: 0.34, c: 0xdfe7f2, legC: 0x5c6d8c, belly: 0x2fd3e8, head: [0.62, 0.5, 0.45], hc: 0xdfe7f2, up: 0.16,
     more: (g, H, m) => { ears(H, 0.35, 0.02, 0.12, 0.36, 0x2f7bff); snout(H, 0.3, 0.18, 0.16, -0.12, m.hd / 2, 0x5c6d8c, 0x1b1b2b); box(H, 0.05, 0.26, 0.05, 0, 0.36, 0, 0x5c6d8c); box(H, 0.13, 0.13, 0.13, 0, 0.52, 0, 0xff4a3d); box(g, 0.1, 0.4, 0.1, 0, m.lh + 0.6, -m.l / 2, 0x2f7bff); } }),
+  robocat: () => quad({ body: [0.52, 0.46, 0.95], leg: 0.36, c: 0xb58cff, legC: 0x4b3a86, belly: 0xffd02b, head: [0.62, 0.5, 0.42], up: 0.14,
+    more: (g, H, m) => { ears(H, 0.21, 0.35, 0.18, 0.22, 0xb58cff, 0xff8fc0); box(H, 0.1, 0.07, 0.05, 0, -0.08, m.hd / 2 + 0.02, 0xff5a8a); for (const s of [-1, 1]) for (const y of [-0.08, -0.16]) box(H, 0.24, 0.025, 0.02, s * 0.32, y, m.hd / 2 + 0.03, 0x4b3a86);
+      box(g, 0.1, 0.62, 0.1, 0, m.lh + 0.68, -m.l / 2, 0x4b3a86); box(g, 0.16, 0.16, 0.16, 0, m.lh + 1.05, -m.l / 2, 0x2fe3ff); box(g, 0.3, 0.12, 0.3, 0, m.lh + m.h + 0.05, -0.1, 0xffd02b); } }),
   elephant: () => quad({ body: [1.15, 1, 1.5], leg: 0.5, c: 0x8fa3bd, hoof: 0xe9eef6, head: [0.8, 0.78, 0.6], up: 0.05,
     more: (g, H, m) => { for (const s of [-1, 1]) { box(H, 0.5, 0.66, 0.1, s * 0.62, 0.04, -0.1, 0x8fa3bd); box(H, 0.34, 0.48, 0.02, s * 0.62, 0.02, -0.04, 0xffb3c4); box(H, 0.09, 0.1, 0.34, s * 0.24, -0.26, m.hd / 2 + 0.12, 0xffffff); }
       box(H, 0.26, 0.6, 0.24, 0, -0.32, m.hd / 2 + 0.1, 0x8fa3bd); box(H, 0.24, 0.2, 0.34, 0, -0.6, m.hd / 2 + 0.22, 0x8fa3bd); } }),
@@ -148,7 +151,8 @@ export const ANIMALS = [
   // `zone` = the Animal Range level (counting from 0) where this animal lives
   { id: 'tortoise', name: 'Tortoise', rarity: 0, zone: 1, where: 'In Sandy Dunes' }, { id: 'camel', name: 'Camel', rarity: 1, zone: 1, where: 'In Sandy Dunes' },
   { id: 'meerkat', name: 'Meerkat', rarity: 2, zone: 1, where: 'In Sandy Dunes' }, { id: 'phoenix', name: 'Phoenix', rarity: 3, zone: 1, where: 'In Sandy Dunes' },
-  { id: 'robodog', name: 'Robo-pup', rarity: 3, from: 'Finish Robo Rescue' },
+  { id: 'robodog', name: 'Robo-pup', rarity: 3, from: 'Finish First Steps' },
+  { id: 'robocat', name: 'Robo-kitten', rarity: 3, from: 'Finish Loop Lagoon' },
   { id: 'elephant', name: 'Elephant', rarity: 3, from: 'Finish Blueprint Builder' },
 ];
 export const RARITY = [
@@ -207,6 +211,13 @@ export function makeTree(s = 1, c = 0x25b53c) {
   box(g, 1.9, 1.1, 1.9, 0, 1.8, 0, c); box(g, 1.3, 0.8, 1.3, 0.1, 2.7, -0.05, c);
   box(g, 0.9, 0.7, 0.9, 0.9, 1.6, 0.5, 0x1f9d34);
   shadow(g, 1.4); g.scale.setScalar(s);
+  return g;
+}
+export function makePalm(s = 1) {
+  const g = new THREE.Group();
+  [0, 1, 2, 3].forEach(i => box(g, 0.36, 0.7, 0.36, i * 0.12, 0.35 + i * 0.68, 0, i % 2 ? 0xa8703a : 0x8a5428));
+  for (let i = 0; i < 6; i++) { const p = new THREE.Group(); p.position.set(0.4, 2.8, 0); p.rotation.y = i * 1.047; const a = box(p, 1.1, 0.12, 0.42, 0.6, 0.05, 0, 0x25b53c), b = box(p, 0.8, 0.1, 0.32, 1.35, -0.22, 0, 0x1f9d34); a.rotation.z = -0.1; b.rotation.z = -0.6; g.add(p); }
+  box(g, 0.24, 0.24, 0.24, 0.55, 2.6, 0.22, 0x5f3b20); shadow(g, 1.2); g.scale.setScalar(s);
   return g;
 }
 export function makeCactus(s = 1) {

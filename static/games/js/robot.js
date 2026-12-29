@@ -1,19 +1,27 @@
 // Robo Rescue: plan the whole route first, then press Go and watch the robot follow it.
-import { THREE, box, makeScene, makeAnimal, walkPose, makeRobot, makeTree, makeCloud, shadow, frame, Burst } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, walkPose, makeRobot, makeTree, makePalm, makeCloud, shadow, frame, Burst } from './voxel.js';
 import { addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 
 // S start  G pup  # path  * gem  R rock (jump it)  . gap
-// Levels are data. To open level 2, give it `maps`.
+// Levels are data. To open level 3, give it `maps`.
+// `loop` adds the Repeat button. A loop map sets `slots` so the plan only fits when he uses it.
 export const LEVELS = [
-  { name: 'First Steps', maps: [
+  { name: 'First Steps', friend: 'robodog', pet: 'pup', maps: [
     { rows: ['G', '#', '#', 'S'], tell: 'Tap Forward 3 times. Then press Go!' },
     { rows: ['##G', '#..', 'S..'], tell: 'Go forward, then turn right, then go forward.' },
     { rows: ['G', '#', '.', '#', 'S'], tell: 'Oh no, a gap! Jump over it.' },
     { rows: ['G##', '..#', '..*', '..S'], tell: 'Pick up the gem on your way.' },
     { rows: ['##G', '#R#', 'S#*'], tell: 'Get the gem first. Then find the pup.' },
   ] },
-  { name: 'Loop Lagoon' }, { name: 'Gem Mine' }, { name: 'Button Bridge' }, { name: 'Robot City' },
+  { name: 'Loop Lagoon', friend: 'robocat', pet: 'kitten', loop: true, look: { sky: 0x6fd8ff, sea: 0x18c5c0, tiles: [0xffe09a, 0xffd076], plant: () => makePalm(0.85) }, maps: [
+    { slots: 2, rows: ['G', '#', '#', '#', '#', 'S'], tell: 'Tap Forward. Then tap Repeat until it says 5.' },
+    { slots: 2, rows: ['G', '.', '#', '.', '#', '.', 'S'], tell: 'Lots of gaps! Can you repeat a jump?' },
+    { slots: 4, rows: ['###G', '#...', '#...', '#...', 'S...'], tell: 'Go up, turn right, then go along. Use Repeat two times.' },
+    { slots: 4, rows: ['G*##', '...#', '...*', '...S'], tell: 'Get both gems. How many steps is each side?' },
+    { slots: 6, rows: ['#*##', '...#', '#..G', '....', 'S...'], tell: 'The big one! Jump, then walk. Repeat will help you.' },
+  ] },
+  { name: 'Gem Mine' }, { name: 'Button Bridge' }, { name: 'Robot City' },
 ];
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];       // north, east, south, west
 const ICON = {
@@ -39,6 +47,27 @@ export function step(m, s, cmd) {
   const n = cmd === 'J' ? 2 : 1, x = s.x + DIRS[s.d][0] * n, y = s.y + DIRS[s.d][1] * n, c = m.cells[`${x},${y}`];
   return { x, y, d: s.d, ok: !!c && c !== 'R', rock: c === 'R' };
 }
+export const MAX_REPEAT = 5;
+// Fewest blocks when each block can repeat
+export function solveLoop(m) {
+  const all = (1 << m.gems.length) - 1, seen = new Set();
+  let edge = [{ x: m.start[0], y: m.start[1], d: 0, got: 0, plan: [] }];
+  while (edge.length) {
+    const next = [];
+    for (const s of edge) {
+      const k = [s.x, s.y, s.d, s.got].join(); if (seen.has(k)) continue; seen.add(k);
+      for (const c of 'FLRJ') for (let n = 1, at = s; n <= MAX_REPEAT; n++) {
+        const t = step(m, at, c); if (!t.ok) break;
+        const g = m.gems.indexOf(`${t.x},${t.y}`);
+        at = { ...t, got: g < 0 ? at.got : at.got | (1 << g), plan: [...s.plan, { c, n }] };
+        if (t.x === m.goal[0] && t.y === m.goal[1]) { if (at.got === all) return at.plan; break; }
+        next.push(at);
+      }
+    }
+    edge = next;
+  }
+  return null;
+}
 // Shortest plan, used for how many slots to offer
 export function solve(m) {
   const start = { x: m.start[0], y: m.start[1], d: 0, got: 0, path: '' }, all = (1 << m.gems.length) - 1, seen = new Set(), q = [start];
@@ -57,26 +86,27 @@ export function solve(m) {
 
 export class Robo {
   constructor(ctx, level) {
-    this.ctx = ctx; this.maps = LEVELS[level].maps; this.i = 0; this.mistakes = 0; this.coins = 0;
-    this.scene = makeScene(0x35c3e8); this.cam = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+    this.ctx = ctx; this.level = LEVELS[level]; this.maps = this.level.maps; this.look = this.level.look || { sky: 0x35c3e8, sea: 0x1fa9d6, tiles: [0x86e02e, 0x74cc22], plant: () => makeTree(0.8) }; this.i = 0; this.mistakes = 0; this.coins = 0;
+    this.scene = makeScene(this.look.sky); this.cam = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
     this.yaw = 0.42; this.burst = new Burst(this.scene);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1fa9d6 }));
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.look.sea }));
     sea.position.y = -3; this.scene.add(sea);
     for (const [x, z, k] of [[-9, -9, 1], [9, -13, 1.3], [-13, 3, 1.2], [12, 1, 0.9]]) {
       const isle = new THREE.Group(); box(isle, 5, 1, 4.4, 0, 0, 0, 0xf6d98a); box(isle, 4, 0.7, 3.4, 0, 0.8, 0, 0x7ad326);
-      const t = makeTree(0.8); t.position.y = 1.15; isle.add(t); isle.position.set(x, -3, z); isle.scale.setScalar(k); this.scene.add(isle);
+      const t = this.look.plant(); t.position.y = 1.15; isle.add(t); isle.position.set(x, -3, z); isle.scale.setScalar(k); this.scene.add(isle);
     }
     this.clouds = [[-10, 5, -22], [11, 7, -26]].map(p => { const c = makeCloud(0.9); c.position.set(...p); this.scene.add(c); return c; });
     ctx.ui.innerHTML = `
       <div class="panel" id="b-panel">
         <p class="tell" id="b-tell" aria-live="polite"></p>
         <div class="plan" id="b-plan" aria-label="Your plan"></div>
-        <div class="keys">${Object.keys(NAME).map(k => `<button data-c="${k}" aria-label="${NAME[k]}">${svg(k)}<span>${NAME[k]}</span></button>`).join('')}</div>
+        <div class="keys">${Object.keys(NAME).map(k => `<button data-c="${k}" aria-label="${NAME[k]}">${svg(k)}<span>${NAME[k]}</span></button>`).join('')}${this.level.loop ? '<button class="loop" id="b-loop"><svg viewBox="0 0 48 48"><path d="M10 26a14 14 0 0 1 25-9M38 22a14 14 0 0 1-25 9M36 7v11H25M12 41V30h11"/></svg>Repeat</button>' : ''}</div>
         <div class="row"><button class="soft" id="b-undo">Undo</button><button class="soft" id="b-clear">Clear</button><button class="go" id="b-go">Go!</button></div>
       </div>`;
     const $ = id => ctx.ui.querySelector('#' + id);
     this.el = { panel: $('b-panel'), tell: $('b-tell'), plan: $('b-plan'), go: $('b-go') };
     ctx.ui.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => this.push(b.dataset.c); });
+    if (this.level.loop) $('b-loop').onclick = () => this.again();
     $('b-undo').onclick = () => this.edit(() => this.plan.pop());
     $('b-clear').onclick = () => this.edit(() => { this.plan = []; });
     this.el.go.onclick = () => this.run();
@@ -87,19 +117,19 @@ export class Robo {
     this.ctx.progress(this.i, this.maps.length);
     if (this.i >= this.maps.length) return this.finish();
     const L = this.maps[this.i], m = this.m = parse(L.rows);
-    this.slots = solve(m).length + 3; this.plan = []; this.bad = -1; this.running = false;
+    this.slots = L.slots || solve(m).length + 3; this.plan = []; this.bad = -1; this.running = false;
     this.world?.removeFromParent();
     const g = this.world = new THREE.Group(); this.scene.add(g);
     this.at = (x, y) => new THREE.Vector3((x - (m.w - 1) / 2) * 1.5, 0, (y - (m.h - 1) / 2) * 1.5);
     this.gemMesh = {};
     for (const [k, c] of Object.entries(m.cells)) {
       const [x, y] = k.split(',').map(Number), p = this.at(x, y);
-      box(g, 1.42, 0.5, 1.42, p.x, -0.25, p.z, c === 'S' ? 0xffd02b : c === 'G' ? 0xff8fb0 : (x + y) % 2 ? 0x86e02e : 0x74cc22);
+      box(g, 1.42, 0.5, 1.42, p.x, -0.25, p.z, c === 'S' ? 0xffd02b : c === 'G' ? 0xff8fb0 : this.look.tiles[(x + y) % 2]);
       box(g, 1.3, 0.8, 1.3, p.x, -0.9, p.z, 0xa97a3c); box(g, 0.9, 0.6, 0.9, p.x, -1.55, p.z, 0x8d632e);
       if (c === 'R') { box(g, 1.05, 0.7, 1.05, p.x, 0.35, p.z, 0x9aa8bd); box(g, 0.65, 0.4, 0.65, p.x + 0.1, 0.85, p.z, 0xb3bfd1); }
       if (c === '*') { const d = new THREE.Mesh(new THREE.OctahedronGeometry(0.34), new THREE.MeshLambertMaterial({ color: 0xff3d8b, emissive: 0x7a0f3f })); d.position.set(p.x, 0.65, p.z); g.add(d); shadow(g, 0.3, p.x, p.z); this.gemMesh[k] = d; }
     }
-    this.pup = makeAnimal('robodog'); this.pup.scale.setScalar(0.75); this.pup.position.copy(this.at(...m.goal)); this.pup.rotation.y = 0.4; g.add(this.pup);
+    this.pup = makeAnimal(this.level.friend); this.pup.scale.setScalar(0.75); this.pup.position.copy(this.at(...m.goal)); this.pup.rotation.y = 0.4; g.add(this.pup);
     this.bot = makeRobot(); g.add(this.bot); this.home();
     this.tell(L.tell); this.draw(); this.layout();
   }
@@ -110,26 +140,35 @@ export class Robo {
     Object.values(this.gemMesh).forEach(d => { d.visible = true; });
   }
   edit(f) { if (this.running) return; f(); this.bad = -1; sfx.tap(); this.draw(); }
-  push(c) { if (!this.running && this.plan.length < this.slots) this.edit(() => this.plan.push(c)); }
+  push(c) { if (!this.running && this.plan.length < this.slots) this.edit(() => this.plan.push({ c, n: 1 })); }
+  // Repeat makes the last block run one more time: x2, x3 ... x5, then back to once
+  again() {
+    if (this.running) return;
+    const last = this.plan[this.plan.length - 1];
+    if (!last) return this.tell('Pick a step first. Then tap Repeat.');
+    this.edit(() => { last.n = last.n % MAX_REPEAT + 1; });
+    speak(last.n > 1 ? `${NAME[last.c]}, ${last.n} times` : NAME[last.c]);
+  }
   draw(now = -1) {
     this.el.plan.innerHTML = Array.from({ length: this.slots }, (_, i) => this.plan[i]
-      ? `<button data-i="${i}" class="${i === now ? 'now' : i === this.bad ? 'bad' : ''}" aria-label="Step ${i + 1}: ${NAME[this.plan[i]]}. Tap to remove">${svg(this.plan[i])}</button>` : '<span></span>').join('');
+      ? `<button data-i="${i}" class="${i === now ? 'now' : i === this.bad ? 'bad' : ''}" aria-label="Step ${i + 1}: ${NAME[this.plan[i].c]}${this.plan[i].n > 1 ? `, ${this.plan[i].n} times` : ''}. Tap to remove">${svg(this.plan[i].c)}${this.plan[i].n > 1 ? `<b>${i === now ? this.rep + 1 : '×' + this.plan[i].n}</b>` : ''}</button>` : '<span></span>').join('');
     this.el.go.disabled = this.running || !this.plan.length;
   }
   key(e) {
     const c = { ArrowUp: 'F', ArrowLeft: 'L', ArrowRight: 'R', j: 'J', J: 'J' }[e.key];
     if (c) { e.preventDefault(); this.push(c); }
+    if (e.key === 'x' && this.level.loop) this.again();
     if (e.key === 'Backspace') this.edit(() => this.plan.pop());
     if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') this.run();
   }
-  run() { if (this.running || !this.plan.length) return; this.home(); this.running = true; this.bad = -1; this.pc = -1; this.next(); }
+  run() { if (this.running || !this.plan.length) return; this.home(); this.running = true; this.bad = -1; this.pc = -1; this.rep = 0; this.next(); }
   next() {
-    this.pc++;
+    if (this.pc >= 0 && this.rep + 1 < this.plan[this.pc].n) this.rep++; else { this.pc++; this.rep = 0; }
     if (this.pc >= this.plan.length) {
-      return this.fail(this.pc - 1, `Not there yet. Add more steps.`);
+      return this.fail(this.pc - 1, this.level.loop ? 'Not there yet. Repeat more, or add a step.' : 'Not there yet. Add more steps.');
     }
     this.draw(this.pc); sfx.step();
-    const c = this.plan[this.pc], n = step(this.m, this.s, c), from = this.bot.position.clone(), r = this.bot.rotation.y;
+    const c = this.plan[this.pc].c, n = step(this.m, this.s, c), from = this.bot.position.clone(), r = this.bot.rotation.y;
     this.move = { t: 0, c, n, from, to: this.at(n.x, n.y), r, r2: c === 'L' ? r + Math.PI / 2 : c === 'R' ? r - Math.PI / 2 : r, len: c === 'J' ? 0.6 : 0.42 };
   }
   fail(i, why, falling = false) { this.falling = falling; this.mistakes++; sfx.wrong(); this.bad = i; this.running = false; this.move = null; this.tell(why); this.reset = 0.9; this.draw(); }
@@ -175,9 +214,9 @@ export class Robo {
   tap() {}
   layout() { this.inset = this.ctx.panelInset(this.el.panel); }
   finish() {
-    const isNew = addAnimal('robodog');
-    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: isNew ? ['robodog'] : [], tricky: [], skill: 'Coding: planning steps in order, then finding and fixing the wrong one.',
-      line: isNew ? 'You saved the Robo-pup! It lives in your valley now.' : 'You saved the Robo-pup again.' });
+    const isNew = addAnimal(this.level.friend), name = `Robo-${this.level.pet}`;
+    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: isNew ? [this.level.friend] : [], tricky: [], skill: this.level.loop ? 'Coding: using a loop, so one block does the same job many times.' : 'Coding: planning steps in order, then finding and fixing the wrong one.',
+      line: isNew ? `You saved the ${name}! It lives in your valley now.` : `You saved the ${name} again.` });
   }
   dispose() {}
 }
