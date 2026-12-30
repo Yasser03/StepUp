@@ -133,3 +133,10 @@ dialog .row:last-child { position: sticky; bottom: -22px; background: #fff; marg
 .plan b { min-width: 24px; padding: 0 4px; border-radius: 7px; background: #ffb02e; color: var(--ink); font-size: 16px; line-height: 22px; }
 .panel > * { flex: none; }
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) { .keys .loop { min-height: 40px; font-size: 16px; } }
+
+/* Bird's-eye map (Treehouse) */
+.bp.map { display: grid; grid-template-columns: repeat(3, 26px); grid-auto-rows: 26px; padding: 8px; background: #17695f; }
+.map i { border: 1.5px dashed rgba(255, 255, 255, .35); border-radius: 3px; font: 800 18px/23px Nunito, sans-serif; text-align: center; color: #fff; }
+.map i.f { background: #fff; border-color: #fff; color: var(--ink); } .map i.ok { background: #7ff04a; border-color: #7ff04a; } .map i.no { background: #ffb02e; border-color: #ffb02e; color: var(--ink); }
+.plans.three { gap: 7px; } .look > * { font-size: 16px; padding: 0 2px; }
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) { .bp.map { grid-template-columns: repeat(3, 20px); grid-auto-rows: 20px; } .map i { line-height: 17px; font-size: 15px; } .plans.three .col i { width: 17px; } .plans.three .bp { padding-inline: 6px; } }

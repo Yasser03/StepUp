@@ -1,34 +1,45 @@
 // Blueprint Builder: read flat plans (front and side) and build the solid shape.
-import { THREE, box, makeScene, makeAnimal, makeTree, makeCloud, brickTexture, frame, Burst } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, makeTree, makeTreehouse, makeCloud, brickTexture, frame, Burst } from './voxel.js';
 import { addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 
 // Each plan is one answer: rows go back to front, numbers are tower heights.
-// Any build with the same views is right. `frontOnly` hides the side view; `exact` also asks for the same number of blocks.
-// Levels are data. To open level 2, give it `plans`.
+// Any build with the same views is right. `views` lists the pictures shown (front and side if left out); `exact` also asks for the same number of blocks.
+// Levels are data. To open level 3, give it `plans`.
 export const LEVELS = [
-  { name: 'Garden Wall', plans: [
-    { frontOnly: true, grid: [[0, 0, 0], [0, 0, 0], [1, 2, 1]], tell: 'Tap the blue squares. Make it look like the picture.' },
-    { frontOnly: true, grid: [[0, 0, 0], [0, 0, 0], [3, 1, 2]], tell: 'Now make this one. How tall is each tower?' },
+  { name: 'Garden Wall', friend: 'elephant', plans: [
+    { views: ['front'], grid: [[0, 0, 0], [0, 0, 0], [1, 2, 1]], tell: 'Tap the blue squares. Make it look like the picture.' },
+    { views: ['front'], grid: [[0, 0, 0], [0, 0, 0], [3, 1, 2]], tell: 'Now make this one. How tall is each tower?' },
     { grid: [[0, 0, 0], [0, 0, 0], [2, 1, 2]], tell: 'Two pictures now! Look from the front and the side.' },
     { grid: [[1, 0, 0], [1, 0, 0], [2, 1, 1]], tell: 'The big one! Match the front and the side.' },
   ] },
-  { name: 'Treehouse' }, { name: 'Lighthouse' }, { name: 'Castle Gate' }, { name: 'Space Tower' },
+  // New idea: the bird's-eye view, a map of which squares have a tower
+  { name: 'Treehouse', friend: 'monkey', look: { sky: 0x86dcf2, fog: 0xa9e6dc, ground: ['#5fc23c', '#54b233'], blocks: [0xc88d4f, 0x34c759, 0xffd02b, 0xff8a1f], house: true }, plans: [
+    { views: ['top'], grid: [[1, 0, 0], [1, 0, 0], [1, 1, 1]], tell: 'A bird looks down from the sky. Put blocks where the bird sees them.' },
+    { views: ['top'], grid: [[0, 1, 0], [1, 1, 1], [0, 1, 0]], tell: 'What shape does the bird see now? Build it.' },
+    { views: ['front', 'top'], grid: [[0, 2, 0], [0, 0, 0], [1, 0, 3]], tell: 'Top shows where. Front shows how tall.' },
+    { views: ['front', 'top'], grid: [[0, 0, 2], [0, 1, 0], [3, 0, 2]], tell: 'Look at the top first. Then make the towers tall.' },
+    { views: ['front', 'side', 'top'], grid: [[0, 0, 0], [1, 3, 1], [0, 1, 0]], tell: 'The big one! Three pictures, one shape.' },
+  ] },
+  { name: 'Lighthouse' }, { name: 'Castle Gate' }, { name: 'Space Tower' },
 ];
-const COLORS = [0xff5a2b, 0xffd02b, 0x2f9bff, 0x34c759];
+const GARDEN = { sky: 0xffb347, fog: 0xffc46b, ground: ['#86e02e', '#7ad326'], blocks: [0xff5a2b, 0xffd02b, 0x2f9bff, 0x34c759] };
+const EYES = { front: { yaw: 0, pitch: 0.1 }, side: { yaw: Math.PI / 2, pitch: 0.1 }, top: { yaw: 0, pitch: 1.5 } };
 export const front = g => [0, 1, 2].map(x => Math.max(g[0][x], g[1][x], g[2][x]));
 export const side = g => [2, 1, 0].map(z => Math.max(...g[z]));       // seen from the right: front row is on the left
+export const top = g => g.flat().map(h => (h ? 1 : 0));                   // back row first, like a map
 export const count = g => g.flat().reduce((a, b) => a + b, 0);
 
 export class Builder {
   constructor(ctx, level) {
-    this.ctx = ctx; this.plans = LEVELS[level].plans; this.i = 0; this.mistakes = 0; this.coins = 0;
-    this.scene = makeScene(0xffb347); this.cam = new THREE.PerspectiveCamera(32, 1, 0.1, 200); this.burst = new Burst(this.scene);
-    const land = new THREE.Mesh(new THREE.CircleGeometry(70, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: brickTexture('#86e02e', '#7ad326', 40, 40) }));
-    land.position.y = -0.25; this.scene.add(land); this.scene.fog = new THREE.Fog(0xffc46b, 26, 70);
+    this.ctx = ctx; this.level = LEVELS[level]; this.plans = this.level.plans; const K = this.look = this.level.look || GARDEN; this.i = 0; this.mistakes = 0; this.coins = 0;
+    this.scene = makeScene(K.sky); this.cam = new THREE.PerspectiveCamera(32, 1, 0.1, 200); this.burst = new Burst(this.scene);
+    const land = new THREE.Mesh(new THREE.CircleGeometry(70, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: brickTexture(...K.ground, 40, 40) }));
+    land.position.y = -0.25; this.scene.add(land); this.scene.fog = new THREE.Fog(K.fog, 26, 70);
     for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + 0.3, t = makeTree(0.8 + (i % 3) * 0.2); t.position.set(Math.sin(a) * (10 + i % 2 * 3), -0.25, Math.cos(a) * (10 + i % 2 * 3)); this.scene.add(t); }
+    if (K.house) for (const [x, z, a] of [[-6, -8.5, 0.5], [-9, 6, 1.9]]) { const h = makeTreehouse(); h.position.set(x, -0.25, z); h.rotation.y = a; this.scene.add(h); }
     for (let i = 0; i < 4; i++) { const c = makeCloud(1); c.position.set(Math.sin(i * 1.6) * 24, 8, Math.cos(i * 1.6) * 24); c.lookAt(0, 8, 0); this.scene.add(c); }
-    this.elly = makeAnimal('elephant'); this.elly.scale.setScalar(0.8); this.elly.position.set(-3.6, -0.25, 1.2); this.elly.rotation.y = 0.9; this.scene.add(this.elly);
+    this.elly = makeAnimal(this.level.friend); this.elly.scale.setScalar(0.8); this.elly.position.set(-3.6, -0.25, 1.2); this.elly.rotation.y = 0.9; this.scene.add(this.elly);
     box(this.scene, 4.3, 0.2, 4.3, 0, -0.12, 0, 0xffffff);
     this.sign('FRONT', 0); this.sign('SIDE', Math.PI / 2);
     this.pads = []; this.blocks = new THREE.Group(); this.scene.add(this.blocks);
@@ -36,17 +47,17 @@ export class Builder {
     ctx.ui.innerHTML = `
       <div class="panel" id="p-panel">
         <p class="tell" id="p-tell" aria-live="polite"></p>
-        <div class="plans"><figure><div class="bp" id="p-front"></div><figcaption>Front</figcaption></figure><figure id="p-sidefig"><div class="bp" id="p-side"></div><figcaption>Side</figcaption></figure>
+        <div class="plans"><figure id="p-frontfig"><div class="bp" id="p-front"></div><figcaption>Front</figcaption></figure><figure id="p-sidefig"><div class="bp" id="p-side"></div><figcaption>Side</figcaption></figure><figure id="p-topfig"><div class="bp map" id="p-top"></div><figcaption>Top</figcaption></figure>
           <div class="cnt"><b id="p-n"></b><span>blocks</span></div></div>
-        <div class="row look"><button class="soft" data-v="front">See front</button><button class="soft" data-v="side">See side</button></div>
+        <div class="row look"><button class="soft" data-v="front">See front</button><button class="soft" data-v="side">See side</button><button class="soft" data-v="top">See top</button></div>
         <div class="row"><button class="soft" id="p-mode" aria-pressed="false">Remove</button><button class="soft" id="p-clear">Clear</button><button class="go" id="p-check">Check</button></div>
       </div>`;
     const $ = id => ctx.ui.querySelector('#' + id);
-    this.el = { panel: $('p-panel'), tell: $('p-tell'), front: $('p-front'), side: $('p-side'), n: $('p-n'), mode: $('p-mode') };
+    this.el = { panel: $('p-panel'), tell: $('p-tell'), front: $('p-front'), side: $('p-side'), top: $('p-top'), n: $('p-n'), mode: $('p-mode') };
     this.el.mode.onclick = () => { this.taking = !this.taking; this.el.mode.setAttribute('aria-pressed', this.taking); sfx.tap(); };
     $('p-clear').onclick = () => { if (!this.won) { this.grid = this.empty(); this.marks = null; sfx.tap(); this.draw(); } };
     $('p-check').onclick = () => this.check();
-    ctx.ui.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => { this.aim = { yaw: b.dataset.v === 'front' ? 0 : Math.PI / 2, pitch: 0.1 }; sfx.tap(); }; });
+    ctx.ui.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => { this.aim = { ...EYES[b.dataset.v] }; sfx.tap(); }; });
     this.load();
   }
   sign(text, a) {
@@ -62,23 +73,26 @@ export class Builder {
     this.ctx.progress(this.i, this.plans.length);
     if (this.i >= this.plans.length) return this.finish();
     const p = this.plans[this.i];
-    this.want = { front: front(p.grid), side: side(p.grid), n: count(p.grid) };
+    this.want = { front: front(p.grid), side: side(p.grid), top: top(p.grid), n: count(p.grid) }; this.views = p.views || ['front', 'side'];
     const hide = (id, h) => { this.ctx.ui.querySelector(id).hidden = h; };
-    hide('#p-sidefig', !!p.frontOnly); hide('.look', !!p.frontOnly); hide('.cnt', !p.exact);
+    for (const v of ['front', 'side', 'top']) { hide(`#p-${v}fig`, !this.views.includes(v)); hide(`[data-v=${v}]`, !this.views.includes(v)); }
+    hide('.look', this.views.join() === 'front'); this.ctx.ui.querySelector('.plans').classList.toggle('three', this.views.length === 3); hide('.cnt', !p.exact);
     this.grid = this.empty(); this.marks = null; this.won = 0; this.yaw ??= 0.55; this.aim = { yaw: 0.55, pitch: 0.62 }; this.pitch ??= 0.62;
     this.tell(p.tell); this.draw(); this.layout();
   }
   plan(want, marks) {
     return want.map((h, i) => `<div class="col ${marks ? (marks[i] === 0 ? 'ok' : 'no') : ''}">${[3, 2, 1].map(y => `<i class="${y <= h ? 'f' : ''}"></i>`).join('')}<em>${marks ? (marks[i] === 0 ? '✓' : marks[i] > 0 ? '↓' : '↑') : ''}</em></div>`).join('');
   }
+  map(want, marks) { return want.map((f, i) => `<i class="${f ? 'f' : ''} ${marks ? (marks[i] ? 'no' : f ? 'ok' : '') : ''}">${marks?.[i] ? (marks[i] < 0 ? '+' : '✕') : ''}</i>`).join(''); }
   draw(fresh) {
+    const COLORS = this.look.blocks;
     this.blocks.clear();
     this.grid.forEach((r, z) => r.forEach((h, x) => { for (let y = 0; y < h; y++) {
       const b = box(this.blocks, 1.18, 1.0, 1.18, (x - 1) * 1.32, 0.58 + y * 1.04, (z - 1) * 1.32, COLORS[(x + z * 2 + y) % 4]);
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (y === h - 1) box(this.blocks, 0.28, 0.1, 0.28, b.position.x + sx * 0.28, b.position.y + 0.55, b.position.z + sz * 0.28, COLORS[(x + z * 2 + y) % 4]);
       b.cell = [x, z]; if (fresh && fresh[0] === x && fresh[1] === z && y === h - 1) this.drop = { b, y: b.position.y, t: 0 };
     } }));
-    this.el.front.innerHTML = this.plan(this.want.front, this.marks?.front); this.el.side.innerHTML = this.plan(this.want.side, this.marks?.side);
+    this.el.front.innerHTML = this.plan(this.want.front, this.marks?.front); this.el.side.innerHTML = this.plan(this.want.side, this.marks?.side); this.el.top.innerHTML = this.map(this.want.top, this.marks?.top);
     const n = count(this.grid); this.el.n.textContent = `${n} / ${this.want.n}`; this.el.n.classList.toggle('over', n > this.want.n);
   }
   tap(x, y) {
@@ -97,16 +111,17 @@ export class Builder {
     if (this.won) return;
     if (!count(this.grid)) { this.tell('Tap the blue squares to add blocks.'); return; }
     const diff = (a, b) => a.map((v, i) => Math.sign(v - b[i]));
-    const f = diff(front(this.grid), this.want.front), s = this.plans[this.i].frontOnly ? [0, 0, 0] : diff(side(this.grid), this.want.side), n = count(this.grid);
-    this.marks = { front: f, side: s }; this.draw();
-    const viewsOk = [...f, ...s].every(v => v === 0);
+    const seen = { front, side, top }, marks = {}, n = count(this.grid);
+    for (const v of this.views) marks[v] = diff(seen[v](this.grid), this.want[v]);
+    this.marks = marks; this.draw();
+    const viewsOk = Object.values(marks).flat().every(v => v === 0);
     if (viewsOk && (n === this.want.n || !this.plans[this.i].exact)) {
       sfx.right(); this.won = 1.9; this.coins += 15; this.burst.pop(new THREE.Vector3(0, 3, 0), 44, 6); this.aim = { yaw: this.yaw + 1.6, pitch: 0.5 };
       this.ctx.say(['Perfect match!', 'Great building!', 'Sharp eyes!', 'Master builder!'][this.i % 4], '#2f8f1f'); return;
     }
     this.mistakes++; sfx.wrong();
     this.tell(viewsOk ? (n > this.want.n ? `Both views match, but you used ${n - this.want.n} too many. Can one tower do two jobs?` : `Both views match! Hide ${this.want.n - n} more where nobody can see.`)
-      : 'Look at the arrows. Make those towers taller or shorter.');
+      : marks.top?.some(Boolean) ? 'Look at the top picture. Plus means add a block. Cross means take it away.' : 'Look at the arrows. Make those towers taller or shorter.');
   }
   key(e) { if (e.key === 'ArrowLeft') this.drag(-30, 0); if (e.key === 'ArrowRight') this.drag(30, 0); }
   drag(dx, dy) { this.aim = null; this.yaw -= dx * 0.008; this.pitch = Math.max(0.1, Math.min(1.2, this.pitch + dy * 0.006)); }
@@ -120,9 +135,9 @@ export class Builder {
   }
   layout() { this.inset = this.ctx.panelInset(this.el.panel); }
   finish() {
-    const isNew = addAnimal('elephant');
-    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: isNew ? ['elephant'] : [], tricky: [], skill: 'Spatial thinking: turning flat plans into a solid shape, as engineers do.',
-      line: isNew ? 'The elephant loves its garden. It lives in your valley now.' : 'Another fine garden for the elephant.' });
+    const isNew = addAnimal(this.level.friend), name = this.level.friend;
+    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: isNew ? [name] : [], tricky: [], skill: name === 'monkey' ? 'Spatial thinking: reading a map from above and turning it into a solid shape.' : 'Spatial thinking: turning flat plans into a solid shape, as engineers do.',
+      line: isNew ? `The ${name} loves what you built. It lives in your valley now.` : `The ${name} loves what you built.` });
   }
   dispose() {}
 }

@@ -123,6 +123,9 @@ const MODELS = {
   robocat: () => quad({ body: [0.52, 0.46, 0.95], leg: 0.36, c: 0xb58cff, legC: 0x4b3a86, belly: 0xffd02b, head: [0.62, 0.5, 0.42], up: 0.14,
     more: (g, H, m) => { ears(H, 0.21, 0.35, 0.18, 0.22, 0xb58cff, 0xff8fc0); box(H, 0.1, 0.07, 0.05, 0, -0.08, m.hd / 2 + 0.02, 0xff5a8a); for (const s of [-1, 1]) for (const y of [-0.08, -0.16]) box(H, 0.24, 0.025, 0.02, s * 0.32, y, m.hd / 2 + 0.03, 0x4b3a86);
       box(g, 0.1, 0.62, 0.1, 0, m.lh + 0.68, -m.l / 2, 0x4b3a86); box(g, 0.16, 0.16, 0.16, 0, m.lh + 1.05, -m.l / 2, 0x2fe3ff); box(g, 0.3, 0.12, 0.3, 0, m.lh + m.h + 0.05, -0.1, 0xffd02b); } }),
+  monkey: () => quad({ body: [0.58, 0.56, 0.85], leg: 0.42, c: 0x8f5a33, legC: 0x7a4a28, hoof: 0xf0c79a, belly: 0xf0c79a, head: [0.62, 0.56, 0.48], up: 0.16,
+    more: (g, H, m) => { box(H, 0.48, 0.38, 0.03, 0, -0.04, m.hd / 2, 0xf0c79a); eyes(H, 0.17, 0.05, m.hd / 2 + 0.02); box(H, 0.34, 0.18, 0.12, 0, -0.16, m.hd / 2 + 0.05, 0xf0c79a); box(H, 0.2, 0.04, 0.02, 0, -0.18, m.hd / 2 + 0.12, 0x7a3326); ears(H, 0.38, 0.02, 0.18, 0.24, 0x8f5a33, 0xf0c79a);
+      box(g, 0.11, 0.11, 0.4, 0, m.lh + 0.42, -m.l / 2 - 0.18, 0x7a4a28); box(g, 0.11, 0.6, 0.11, 0, m.lh + 0.68, -m.l / 2 - 0.36, 0x7a4a28); box(g, 0.11, 0.11, 0.28, 0, m.lh + 0.98, -m.l / 2 - 0.24, 0x7a4a28); } }),
   elephant: () => quad({ body: [1.15, 1, 1.5], leg: 0.5, c: 0x8fa3bd, hoof: 0xe9eef6, head: [0.8, 0.78, 0.6], up: 0.05,
     more: (g, H, m) => { for (const s of [-1, 1]) { box(H, 0.5, 0.66, 0.1, s * 0.62, 0.04, -0.1, 0x8fa3bd); box(H, 0.34, 0.48, 0.02, s * 0.62, 0.02, -0.04, 0xffb3c4); box(H, 0.09, 0.1, 0.34, s * 0.24, -0.26, m.hd / 2 + 0.12, 0xffffff); }
       box(H, 0.26, 0.6, 0.24, 0, -0.32, m.hd / 2 + 0.1, 0x8fa3bd); box(H, 0.24, 0.2, 0.34, 0, -0.6, m.hd / 2 + 0.22, 0x8fa3bd); } }),
@@ -153,7 +156,8 @@ export const ANIMALS = [
   { id: 'meerkat', name: 'Meerkat', rarity: 2, zone: 1, where: 'In Sandy Dunes' }, { id: 'phoenix', name: 'Phoenix', rarity: 3, zone: 1, where: 'In Sandy Dunes' },
   { id: 'robodog', name: 'Robo-pup', rarity: 3, from: 'Finish First Steps' },
   { id: 'robocat', name: 'Robo-kitten', rarity: 3, from: 'Finish Loop Lagoon' },
-  { id: 'elephant', name: 'Elephant', rarity: 3, from: 'Finish Blueprint Builder' },
+  { id: 'elephant', name: 'Elephant', rarity: 3, from: 'Finish Garden Wall' },
+  { id: 'monkey', name: 'Monkey', rarity: 3, from: 'Finish Treehouse' },
 ];
 export const RARITY = [
   { name: 'Common', color: '#2f8f1f', coins: 5 }, { name: 'Uncommon', color: '#0b7fc4', coins: 10 },
@@ -211,6 +215,15 @@ export function makeTree(s = 1, c = 0x25b53c) {
   box(g, 1.9, 1.1, 1.9, 0, 1.8, 0, c); box(g, 1.3, 0.8, 1.3, 0.1, 2.7, -0.05, c);
   box(g, 0.9, 0.7, 0.9, 0.9, 1.6, 0.5, 0x1f9d34);
   shadow(g, 1.4); g.scale.setScalar(s);
+  return g;
+}
+export function makeTreehouse() {
+  const g = new THREE.Group();
+  box(g, 1.3, 5, 1.3, 0, 2.5, 0, 0x8a5428); box(g, 4.4, 0.3, 3.6, 0, 3.4, 0.5, 0xc88d4f); box(g, 2.6, 1.8, 2, 0, 4.4, 0.5, 0xffd98a);
+  box(g, 0.7, 1.2, 0.1, 0.5, 4.1, 1.52, 0x7a4a28); box(g, 0.7, 0.6, 0.1, -0.6, 4.5, 1.52, 0x7cc6fb); [3.2, 2.2, 1.1].forEach((w, i) => box(g, w, 0.4, 2.6, 0, 5.5 + i * 0.4, 0.5, i % 2 ? 0xe04322 : 0xff5a2b));
+  box(g, 5, 2, 4, 0.2, 7.4, -0.6, 0x25b53c); box(g, 3.4, 1.4, 3, 0, 9, -0.6, 0x2fc94a); box(g, 2, 1.4, 2, -2.6, 6.4, -0.6, 0x1f9d34);
+  for (const x of [-0.35, 0.35]) box(g, 0.1, 3.4, 0.1, x + 1.6, 1.7, 2.2, 0xc88d4f); for (let i = 0; i < 6; i++) box(g, 0.7, 0.1, 0.1, 1.6, 0.4 + i * 0.55, 2.2, 0xffd98a);
+  shadow(g, 3);
   return g;
 }
 export function makePalm(s = 1) {
