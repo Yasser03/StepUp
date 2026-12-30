@@ -1,5 +1,5 @@
 // Animal Range: work out the sum, aim, and catch the animal carrying the answer.
-import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeCactus, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeCactus, makePine, makeSnowman, makeSnow, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
 import { store, recordAnswer, addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 
@@ -17,9 +17,13 @@ const repeat = (n, times) => ({ subject: 'addition', text: Array(times).fill(n).
 // The gap moves to the middle: 3 + ? = 8
 const missing = (a, b) => ({ subject: 'addition', text: `${a} + ? = ${a + b}`, ask: `${a} + ? = ${a + b}`, full: `${a} + ${b} = ${a + b}`, aloud: `${a} plus what makes ${a + b}?`, answer: b,
   near: [b + 1, b - 1, a + b, b + 2, b - 2, b + 3], tip: dots(a) + dots(b, '○'), say: 'Count the empty dots.' });
+// Whole tens: 20 + 30
+const tens = (a, b) => ({ subject: 'addition', text: `${a * 10} + ${b * 10}`, answer: (a + b) * 10, near: [(a + b + 1) * 10, (a + b - 1) * 10, a + b, (a + b + 2) * 10, (a + b) * 10 + 1],
+  tip: `${Array(a).fill(10).join(' ')} + ${Array(b).fill(10).join(' ')}`, say: 'Count in tens.' });
 
 const VALLEY = { sky: 0x5cc2ff, fog: 0x9fdcff, ground: ['#86e02e', '#7ad326'], wall: ['#c0914f', '#a97a3c'], rim: 0x7ad326, hills: [[26, 5, 0x5fc02a], [20, 9, 0x4fae35], [12, 14, 0x8fa3bd], [7, 18, 0xffffff]], plant: k => makeTree(k, k > 1.1 ? 0x1fa84a : 0x25b53c), flowers: 26 };
 const DESERT = { sky: 0x39b8f0, fog: 0xffe3b0, ground: ['#ffd98a', '#f7cb72'], wall: ['#e08a4a', '#cf7538'], rim: 0xf7cb72, hills: [[26, 4, 0xf2bd62], [20, 8, 0xe8ab4c], [14, 12, 0xdc9b3e], [8, 16, 0xd08d32], [3, 20, 0xffe08a]], plant: k => makeCactus(k * 1.15), flowers: 9 };
+const SNOW = { sky: 0x6db9ee, fog: 0xd8efff, ground: ['#f3faff', '#dcedf9'], wall: ['#7fb9e2', '#6ca8d6'], rim: 0xffffff, hills: [[26, 5, 0xe6f3fc], [21, 10, 0xb9d8ee], [15, 15, 0x9cc4e2], [10, 20, 0xe6f3fc], [5, 24, 0xffffff]], plant: k => makePine(k * 0.95), flowers: 0, snow: true };
 
 // Levels are data. To open level 2, give it `rounds` and `ask`. Level 1 suits ages 5 to 6.
 export const LEVELS = [
@@ -36,7 +40,14 @@ export const LEVELS = [
     () => missing(rnd(2, 6), rnd(2, 4)),
     () => repeat(pick([2, 5, 10]), 4),
   ] },
-  { name: 'Snow Peak' }, { name: 'Jungle River' }, { name: 'Dino Valley' },
+  // Doubles, taking away from numbers up to 20, whole tens, and bigger missing numbers
+  { name: 'Snow Peak', theme: SNOW, animals: 5, rounds: [0, 0, 1, 2, 2, 3], ask: [
+    () => { const n = rnd(5, 10); return add(n, n); },
+    () => sub(rnd(14, 20), rnd(3, 7)),
+    () => tens(rnd(1, 5), rnd(1, 4)),
+    () => missing(rnd(8, 12), rnd(3, 7)),
+  ] },
+  { name: 'Jungle River' }, { name: 'Dino Valley' },
 ];
 
 export class Range {
@@ -67,6 +78,10 @@ export class Range {
     for (const [x, y, z, k] of [[-14, 25, -80, 1.6], [12, 30, -90, 2], [2, 22, -75, 1.1]]) { const c = makeCloud(k); c.position.set(x, y, z); s.add(c); }
     for (const [x, z, k] of [[-11, -7, 0.9], [11, -10, 1], [-11.2, -22, 1.2], [11.2, -27, 1.1], [-10.8, -41, 1.3], [11, -46, 1.4], [-8, -56, 1.3], [7, -58, 1.5]]) { const t = L.plant(k); t.position.set(x, 0, z); s.add(t); }
     for (const [x, z, k] of [[-10.5, -14, 1], [10.8, -18, 1.2], [-11, -32, 1.5], [11, -37, 1.3]]) { const r = makeRock(k); r.position.set(x, 0, z); r.rotation.y = x; s.add(r); }
+    if (L.snow) {
+      for (const [x, z, k] of [[-8.5, -11, 0.9], [9, -23, 1.1]]) { const m = makeSnowman(k); m.position.set(x, 0, z); m.rotation.y = -x * 0.06; s.add(m); }
+      this.snow = makeSnow(); s.add(this.snow);
+    }
     for (let i = 0; i < L.flowers; i++) { const f = makeFlower([0xff5a8a, 0xffffff, 0xffd02b, 0x8d4bff][i % 4]); f.position.set((Math.random() - 0.5) * 22, 0, -4 - Math.random() * 45); s.add(f); }
   }
 
@@ -224,6 +239,7 @@ export class Range {
       f.bub.removeFromParent(); this.round++; this.nextRound(); return false;
     });
     this.burst.update(dt);
+    this.snow?.fall(dt);
   }
   finish() {
     this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: this.found, tricky: this.tricky, skill: 'Mental maths: adding, taking away and counting in jumps.',

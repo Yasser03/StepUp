@@ -76,5 +76,5 @@ Three 3D brain games in `static/games`, built with Three.js (vendored, no build 
 | Robo Rescue | `js/robot.js` | Planning and debugging |
 | Blueprint Builder | `js/builder.js` | Spatial thinking |
 
-Each game has five levels listed in its `LEVELS` array, with levels 1 and 2 ready, pitched at ages 5 to 6. A level opens as soon as it has
+Each game has five levels listed in its `LEVELS` array, with levels 1 and 2 ready (Animal Range also has level 3), pitched at ages 5 to 6. A level opens as soon as it has
 content (`rounds` and `ask`, `maps`, or `plans`). Parents set the daily play time from the Parents button.

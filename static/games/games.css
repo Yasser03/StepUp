@@ -140,3 +140,7 @@ dialog .row:last-child { position: sticky; bottom: -22px; background: #fff; marg
 .map i.f { background: #fff; border-color: #fff; color: var(--ink); } .map i.ok { background: #7ff04a; border-color: #7ff04a; } .map i.no { background: #ffb02e; border-color: #ffb02e; color: var(--ink); }
 .plans.three { gap: 7px; } .look > * { font-size: 16px; padding: 0 2px; }
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) { .bp.map { grid-template-columns: repeat(3, 20px); grid-auto-rows: 20px; } .map i { line-height: 17px; font-size: 15px; } .plans.three .col i { width: 17px; } .plans.three .bp { padding-inline: 6px; } }
+
+/* Readable on snow as well as grass */
+.ring:not(.on) svg { filter: drop-shadow(0 0 1px #1d2a5b) drop-shadow(0 0 1px #1d2a5b) drop-shadow(0 0 2px #1d2a5b); }
+.zoom { padding: 5px; border-radius: 19px; background: rgba(29, 42, 91, .45); margin: -5px; }
