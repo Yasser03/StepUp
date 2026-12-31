@@ -4,7 +4,8 @@ import { addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 
 // S start  G pup  # path  * gem  R rock (jump it)  . gap
-// Levels are data. To open level 4, give it `maps`.
+// B red button opens = red bridge   C blue button opens - blue bridge
+// Levels are data. To open level 5, give it `maps`.
 // `loop` adds the Repeat button. A loop map sets `slots` so the plan only fits when he uses it.
 export const LEVELS = [
   { name: 'First Steps', friend: 'robodog', pet: 'pup', maps: [
@@ -29,7 +30,16 @@ export const LEVELS = [
     { rows: ['*#RG', '#...', 'S...'], bug: 'FFRFF', tell: 'There is a rock in the way. Fix one step.' },
     { rows: ['##*#', '#..#', '#..G', 'S...'], bug: 'FFFRFFFLFF', tell: 'The big one! Watch closely. Only one step is wrong.' },
   ] },
-  { name: 'Button Bridge' }, { name: 'Robot City' },
+  // New idea: order matters. A bridge stays shut until the robot lands on its button.
+  // Bridges are two squares long, so a jump cannot skip a shut one
+  { name: 'Button Bridge', friend: 'robobunny', pet: 'bunny', skill: 'Coding: doing things in the right order, so one action makes the next one possible.', look: { sky: 0xffc98a, sea: 0x2f62c9, tiles: [0xe6f3d2, 0xd2e6b8], plant: () => makeTree(0.9) }, maps: [
+    { rows: ['G', '=', '=', 'B', 'S'], tell: 'Step on the red button. It opens the red bridge!' },
+    { rows: ['G==#', '...B', '...S'], tell: 'Press the button. Then turn and cross the bridge.' },
+    { rows: ['G', '=', '=', 'B', '.', '#', 'S'], tell: 'Can you jump onto the button?' },
+    { rows: ['G--C', '...=', '...=', '...B', '...S'], tell: 'Two buttons! Red opens red. Blue opens blue.' },
+    { rows: ['G.', '=.', '=.', '##', '#B', 'S.'], tell: 'The big one! The bridge is shut. Get to the button first.' },
+  ] },
+  { name: 'Robot City' },
 ];
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];       // north, east, south, west
 const ICON = {
@@ -50,10 +60,12 @@ export function parse(rows) {
 }
 // One command. `ok` false means a bump or a fall.
 export function step(m, s, cmd) {
+  const on = s.on || '';
   if (cmd === 'L') return { ...s, d: (s.d + 3) % 4, ok: true };
   if (cmd === 'R') return { ...s, d: (s.d + 1) % 4, ok: true };
   const n = cmd === 'J' ? 2 : 1, x = s.x + DIRS[s.d][0] * n, y = s.y + DIRS[s.d][1] * n, c = m.cells[`${x},${y}`];
-  return { x, y, d: s.d, ok: !!c && c !== 'R', rock: c === 'R' };
+  const shut = (c === '=' && !on.includes('B')) || (c === '-' && !on.includes('C'));
+  return { x, y, d: s.d, on: 'BC'.includes(c || '?') && !on.includes(c) ? on + c : on, ok: !!c && c !== 'R' && !shut, rock: c === 'R', shut };
 }
 export const MAX_REPEAT = 5;
 // Fewest blocks when each block can repeat
@@ -63,7 +75,7 @@ export function solveLoop(m) {
   while (edge.length) {
     const next = [];
     for (const s of edge) {
-      const k = [s.x, s.y, s.d, s.got].join(); if (seen.has(k)) continue; seen.add(k);
+      const k = [s.x, s.y, s.d, s.got, s.on].join(); if (seen.has(k)) continue; seen.add(k);
       for (const c of 'FLRJ') for (let n = 1, at = s; n <= MAX_REPEAT; n++) {
         const t = step(m, at, c); if (!t.ok) break;
         const g = m.gems.indexOf(`${t.x},${t.y}`);
@@ -80,13 +92,13 @@ export function solveLoop(m) {
 export function solve(m) {
   const start = { x: m.start[0], y: m.start[1], d: 0, got: 0, path: '' }, all = (1 << m.gems.length) - 1, seen = new Set(), q = [start];
   while (q.length) {
-    const s = q.shift(), k = [s.x, s.y, s.d, s.got].join();
+    const s = q.shift(), k = [s.x, s.y, s.d, s.got, s.on].join();
     if (seen.has(k)) continue; seen.add(k);
     if (s.x === m.goal[0] && s.y === m.goal[1]) { if (s.got === all) return s.path; continue; }
     for (const c of 'FLRJ') {
       const n = step(m, s, c); if (!n.ok) continue;
       const g = m.gems.indexOf(`${n.x},${n.y}`);
-      q.push({ x: n.x, y: n.y, d: n.d, got: g < 0 ? s.got : s.got | (1 << g), path: s.path + c });
+      q.push({ x: n.x, y: n.y, d: n.d, on: n.on, got: g < 0 ? s.got : s.got | (1 << g), path: s.path + c });
     }
   }
   return null;
@@ -132,11 +144,19 @@ export class Robo {
     this.world?.removeFromParent();
     const g = this.world = new THREE.Group(); this.scene.add(g);
     this.at = (x, y) => new THREE.Vector3((x - (m.w - 1) / 2) * 1.5, 0, (y - (m.h - 1) / 2) * 1.5);
-    this.gemMesh = {};
+    this.gemMesh = {}; this.bridges = []; this.buttons = [];
     for (const [k, c] of Object.entries(m.cells)) {
       const [x, y] = k.split(',').map(Number), p = this.at(x, y);
+      if (c === '=' || c === '-') {               // planks wait under the water until the button is pressed
+        const b = new THREE.Group(), col = c === '=' ? 0xe8322a : 0x2f7bff; b.position.copy(p); b.key = c === '=' ? 'B' : 'C';
+        for (const i of [-1, 0, 1]) { box(b, 0.42, 0.24, 1.42, i * 0.48, -0.12, 0, 0xc88d4f); box(b, 0.42, 0.06, 0.4, i * 0.48, 0.02, 0, col); }
+        g.add(b); this.bridges.push(b);
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(g, 0.16, 0.9, 0.16, p.x + sx * 0.66, -0.2, p.z + sz * 0.66, col);
+        continue;
+      }
       box(g, 1.42, 0.5, 1.42, p.x, -0.25, p.z, c === 'S' ? 0xffd02b : c === 'G' ? 0xff8fb0 : this.look.tiles[(x + y) % 2]);
       box(g, 1.3, 0.8, 1.3, p.x, -0.9, p.z, 0xa97a3c); box(g, 0.9, 0.6, 0.9, p.x, -1.55, p.z, 0x8d632e);
+      if (c === 'B' || c === 'C') { box(g, 1.05, 0.12, 1.05, p.x, 0.04, p.z, 0x33415f); const b = box(g, 0.8, 0.24, 0.8, p.x, 0.18, p.z, c === 'B' ? 0xe8322a : 0x2f7bff); b.key = c; this.buttons.push(b); }
       if (c === 'R') { box(g, 1.05, 0.7, 1.05, p.x, 0.35, p.z, 0x9aa8bd); box(g, 0.65, 0.4, 0.65, p.x + 0.1, 0.85, p.z, 0xb3bfd1); }
       if (c === '*') { const d = new THREE.Mesh(new THREE.OctahedronGeometry(0.34), new THREE.MeshLambertMaterial({ color: 0xff3d8b, emissive: 0x7a0f3f })); d.position.set(p.x, 0.65, p.z); g.add(d); shadow(g, 0.3, p.x, p.z); this.gemMesh[k] = d; }
     }
@@ -147,7 +167,7 @@ export class Robo {
   broken() { return [...this.maps[this.i].bug].map(c => ({ c, n: 1 })); }
   tell(text) { this.el.tell.textContent = text; speak(text); }
   home() {
-    const [x, y] = this.m.start; this.s = { x, y, d: 0 }; this.got = [];
+    const [x, y] = this.m.start; this.s = { x, y, d: 0, on: '' }; this.got = [];
     this.bot.position.copy(this.at(x, y)); this.bot.rotation.set(0, Math.PI, 0); this.bot.visible = true;
     Object.values(this.gemMesh).forEach(d => { d.visible = true; });
   }
@@ -198,7 +218,9 @@ export class Robo {
   }
   arrive() {
     const { n } = this.move; this.move = null;
+    if (n.shut) return this.fail(this.pc, `Step ${this.pc + 1}: the bridge is shut! Press the ${this.m.cells[`${n.x},${n.y}`] === '=' ? 'red' : 'blue'} button first.`, true);
     if (!n.ok) return this.fail(this.pc, n.rock ? `Step ${this.pc + 1}: bump! Tap the red step to change it.` : `Step ${this.pc + 1}: splash! Tap the red step to change it.`, !n.rock);
+    if (n.on !== this.s.on) { sfx.place(); this.ctx.say('Click! The bridge is open.', '#2f8f1f'); }
     this.s = n; const k = `${n.x},${n.y}`, d = this.gemMesh[k];
     if (d?.visible) { d.visible = false; this.got.push(k); sfx.gem(); this.burst.pop(d.position, 12, 3); }
     if (n.x === this.m.goal[0] && n.y === this.m.goal[1]) {
@@ -230,6 +252,9 @@ export class Robo {
       if (this.won <= 0) { this.i++; this.load(); }
     }
     Object.values(this.gemMesh).forEach(d => { d.rotation.y = t * 2; });
+    const ease = Math.min(1, dt * 9), on = this.s?.on || '';
+    this.bridges.forEach(b => { b.position.y += ((on.includes(b.key) ? 0 : -1.15) - b.position.y) * ease; });
+    this.buttons.forEach(b => { b.position.y += ((on.includes(b.key) ? 0.06 : 0.18) - b.position.y) * ease; });
     this.clouds.forEach((c, i) => { c.position.x += dt * 0.25; if (c.position.x > 20) c.position.x = -20 - i * 4; });
     this.burst.update(dt);
     frame(this.cam, this.ctx.view, this.inset, { x: 0, y: -0.2, z: 0 }, Math.max(this.m.w, this.m.h, 3) * 0.75 + 0.9, this.yaw, 0.82);
@@ -239,7 +264,7 @@ export class Robo {
   layout() { this.inset = this.ctx.panelInset(this.el.panel); }
   finish() {
     const isNew = addAnimal(this.level.friend), name = `Robo-${this.level.pet}`;
-    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: isNew ? [this.level.friend] : [], tricky: [], skill: this.level.fix ? 'Coding: debugging. Watch what happens, find the one wrong step, and fix it.' : this.level.loop ? 'Coding: using a loop, so one block does the same job many times.' : 'Coding: planning steps in order, then finding and fixing the wrong one.',
+    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: isNew ? [this.level.friend] : [], tricky: [], skill: this.level.skill || (this.level.fix ? 'Coding: debugging. Watch what happens, find the one wrong step, and fix it.' : this.level.loop ? 'Coding: using a loop, so one block does the same job many times.' : 'Coding: planning steps in order, then finding and fixing the wrong one.'),
       line: isNew ? `You saved the ${name}! It lives in your valley now.` : `You saved the ${name} again.` });
   }
   dispose() {}

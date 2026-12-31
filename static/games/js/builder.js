@@ -1,11 +1,11 @@
 // Blueprint Builder: read flat plans (front and side) and build the solid shape.
-import { THREE, box, makeScene, makeAnimal, makeTree, makeTreehouse, makeLighthouse, makePalm, makeCloud, brickTexture, frame, Burst } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, makeTree, makeTreehouse, makeLighthouse, makeCastle, makePalm, makeCloud, makeTag, brickTexture, frame, Burst } from './voxel.js';
 import { addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 
 // Each plan is one answer: rows go back to front, numbers are tower heights.
 // Any build with the same views is right. `views` lists the pictures shown (front and side if left out); `exact` also asks for the same number of blocks.
-// Levels are data. To open level 4, give it `plans`.
+// Levels are data. To open level 5, give it `plans`.
 export const LEVELS = [
   { name: 'Garden Wall', friend: 'elephant', plans: [
     { views: ['front'], grid: [[0, 0, 0], [0, 0, 0], [1, 2, 1]], tell: 'Tap the blue squares. Make it look like the picture.' },
@@ -29,10 +29,19 @@ export const LEVELS = [
     { views: ['front', 'top'], tower: [['', 'RWR', ''], ['', '', ''], ['BW', '', 'WB']], tell: 'Top shows where. Front shows the colours.' },
     { views: ['front', 'top'], tower: [['RW', '', 'WR'], ['', 'BWR', ''], ['', '', '']], tell: 'The big one! Look at the top first. Then the colours.' },
   ] },
-  { name: 'Castle Gate' }, { name: 'Space Tower' },
+  // New idea: symmetry. `half` is the finished left side (outer tower, then inner tower); he builds its mirror image. S is plain stone
+  { name: 'Castle Gate', friend: 'horse', mirror: true, colors: true, skill: 'Symmetry: picturing a shape flipped in a mirror, then building it.', look: { sky: 0x9fd0ff, fog: 0xc9e4ff, ground: ['#7ccf4a', '#70c140'], blocks: [], castle: true }, plans: [
+    { half: [['', ''], ['', ''], ['SS', 'S']], tell: 'Half the castle is done. Build your side like a mirror!' },
+    { half: [['SSS', ''], ['', ''], ['', 'SS']], tell: 'Look in the mirror. Which towers are near it? Which are far?' },
+    { half: [['', ''], ['', ''], ['RWR', 'B']], tell: 'Now with colours! Match the colours too.' },
+    { half: [['WB', ''], ['', 'R'], ['BW', '']], tell: 'Three towers. Find where each one goes in the mirror.' },
+    { half: [['BWB', 'R'], ['', ''], ['WR', 'W']], tell: 'The big one! Finish the castle.' },
+  ] },
+  { name: 'Space Tower' },
 ];
 const GARDEN = { sky: 0xffb347, fog: 0xffc46b, ground: ['#86e02e', '#7ad326'], blocks: [0xff5a2b, 0xffd02b, 0x2f9bff, 0x34c759] };
 const PAINT = { R: ['Red', '#e8322a', 0xe8322a], W: ['White', '#ffffff', 0xffffff], B: ['Blue', '#2f7bff', 0x2f7bff] };
+const TINT = { ...PAINT, S: ['Stone', '#b9c4d6', 0xb9c4d6] };
 // The colours you see from the front: one word per column, bottom to top
 export const skin = p => [0, 1, 2].map(x => [0, 1, 2].map(y => { for (let z = 2; z >= 0; z--) if (p[z][x][y]) return p[z][x][y]; return ''; }).join(''));
 const EYES = { front: { yaw: 0, pitch: 0.1 }, side: { yaw: Math.PI / 2, pitch: 0.1 }, top: { yaw: 0, pitch: 1.5 } };
@@ -51,14 +60,20 @@ export class Builder {
       land.scale.setScalar(0.2); const sea = new THREE.Mesh(new THREE.CircleGeometry(90, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x28b6e6 })); sea.position.y = -0.5; this.scene.add(sea);
       const l = makeLighthouse(); l.position.set(-5.5, -0.25, -8); this.scene.add(l);
     }
+    if (K.castle) { const c = makeCastle(); c.position.set(-3, -0.25, -11); c.rotation.y = 0.35; this.scene.add(c); }
     for (let i = 0; i < (K.sea ? 7 : 9); i++) { const a = i / 9 * 6.28 + 0.3, t = K.sea ? makePalm(0.9) : makeTree(0.8 + (i % 3) * 0.2); t.position.set(Math.sin(a) * (10 + i % 2 * 3), -0.25, Math.cos(a) * (10 + i % 2 * 3)); this.scene.add(t); }
     if (K.house) for (const [x, z, a] of [[-6, -8.5, 0.5], [-9, 6, 1.9]]) { const h = makeTreehouse(); h.position.set(x, -0.25, z); h.rotation.y = a; this.scene.add(h); }
     for (let i = 0; i < 4; i++) { const c = makeCloud(1); c.position.set(Math.sin(i * 1.6) * 24, 8, Math.cos(i * 1.6) * 24); c.lookAt(0, 8, 0); this.scene.add(c); }
-    this.elly = makeAnimal(this.level.friend); this.elly.scale.setScalar(0.8); this.elly.position.set(-3.6, -0.25, 1.2); this.elly.rotation.y = 0.9; this.scene.add(this.elly);
-    box(this.scene, 4.3, 0.2, 4.3, 0, -0.12, 0, 0xffffff);
-    this.sign('FRONT', 0); this.sign('SIDE', Math.PI / 2);
+    this.elly = makeAnimal(this.level.friend); this.elly.scale.setScalar(0.8); this.elly.position.set(this.level.mirror ? -4.3 : -3.6, -0.25, 1.2); this.elly.rotation.y = 0.9; this.scene.add(this.elly);
+    const W = this.w = this.level.mirror ? 4 : 3;
+    box(this.scene, W * 1.32 + 0.34, 0.2, 4.3, 0, -0.12, 0, 0xffffff);
+    if (this.level.mirror) {
+      this.sign('YOU', 0, 1.35);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 3.5).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }));
+      glass.position.set(0, 1.75, 0); this.scene.add(glass); box(this.scene, 0.1, 0.1, 4.3, 0, 3.5, 0, 0xffd02b); for (const z of [-2.1, 2.1]) box(this.scene, 0.1, 3.5, 0.1, 0, 1.75, z, 0xffd02b);
+    } else { this.sign('FRONT', 0); this.sign('SIDE', Math.PI / 2); }
     this.pads = []; this.blocks = new THREE.Group(); this.scene.add(this.blocks);
-    for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) { const p = box(this.scene, 1.24, 0.12, 1.24, (x - 1) * 1.32, 0.02, (z - 1) * 1.32, (x + z) % 2 ? 0x9bd7ff : 0x7cc6fb); p.cell = [x, z]; this.pads.push(p); }
+    for (let z = 0; z < 3; z++) for (let x = 0; x < W; x++) { const p = box(this.scene, 1.24, 0.12, 1.24, this.px(x), 0.02, (z - 1) * 1.32, W === 4 && x < 2 ? 0xd5dbe6 : (x + z) % 2 ? 0x9bd7ff : 0x7cc6fb); p.cell = [x, z]; this.pads.push(p); }
     ctx.ui.innerHTML = `
       <div class="panel" id="p-panel">
         <p class="tell" id="p-tell" aria-live="polite"></p>
@@ -78,24 +93,29 @@ export class Builder {
     ctx.ui.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => { this.aim = { ...EYES[b.dataset.v] }; sfx.tap(); }; });
     this.load();
   }
-  sign(text, a) {
+  px(x) { return (x - (this.w - 1) / 2) * 1.32; }
+  sign(text, a, dx = 0) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const x = cv.getContext('2d');
     x.font = '700 96px Fredoka, "Arial Rounded MT Bold", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#1d2a5b'; x.fillText(text, 256, 68);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
     const p = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.75).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true })), g = new THREE.Group();
-    p.position.set(0, -0.2, 2.65); g.add(p); g.rotation.y = a; this.scene.add(g);
+    p.position.set(dx, -0.2, 2.65); g.add(p); g.rotation.y = a; this.scene.add(g);
   }
   tell(text) { this.el.tell.textContent = text; speak(text); }
-  blank() { return [0, 1, 2].map(() => ['', '', '']); }
-  empty() { return [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; }
+  blank() { const half = this.plans[this.i].half; return half ? half.map(r => [...r, '', '']) : [0, 1, 2].map(() => ['', '', '']); }
+  empty() { return this.blank().map(r => r.map(t => t.length)); }
   load() {
     this.ctx.progress(this.i, this.plans.length);
     if (this.i >= this.plans.length) return this.finish();
-    const p = this.plans[this.i]; p.grid ||= p.tower.map(r => r.map(t => t.length));
-    this.want = { front: front(p.grid), side: side(p.grid), top: top(p.grid), n: count(p.grid) }; this.views = p.views || ['front', 'side'];
+    const p = this.plans[this.i]; p.grid ||= (p.tower || p.half).map(r => r.map(t => t.length)); this.half = p.half;
+    this.want = p.half ? {} : { front: front(p.grid), side: side(p.grid), top: top(p.grid), n: count(p.grid) }; this.views = p.half ? [] : p.views || ['front', 'side'];
     const hide = (id, h) => { this.ctx.ui.querySelector(id).hidden = h; };
     for (const v of ['front', 'side', 'top']) { hide(`#p-${v}fig`, !this.views.includes(v)); hide(`[data-v=${v}]`, !this.views.includes(v)); }
     hide('.look', this.views.join() === 'front'); this.ctx.ui.querySelector('.plans').classList.toggle('three', this.views.length === 3); hide('.cnt', !p.exact);
+    if (p.half) {
+      const stone = p.half.flat().join('').includes('S'); hide('.plans', true); hide('.paints', stone); hide('[data-v=front]', false); hide('[data-v=top]', false);
+      this.color = stone ? 'S' : 'R'; this.ctx.ui.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === this.color));
+    }
     this.want.skin = p.tower && skin(p.tower); this.paint = this.blank();
     this.grid = this.empty(); this.marks = null; this.won = 0; this.yaw ??= 0.55; this.aim = { yaw: 0.55, pitch: 0.62 }; this.pitch ??= 0.62;
     this.tell(p.tell); this.draw(); this.layout();
@@ -106,13 +126,15 @@ export class Builder {
   }
   map(want, marks) { return want.map((f, i) => `<i class="${f ? 'f' : ''} ${marks ? (marks[i] ? 'no' : f ? 'ok' : '') : ''}">${marks?.[i] ? (marks[i] < 0 ? '+' : '✕') : ''}</i>`).join(''); }
   draw(fresh) {
-    const COLORS = this.look.blocks, tint = (x, y, z) => (this.level.colors ? PAINT[this.paint[z][x][y]][2] : COLORS[(x + z * 2 + y) % 4]);
+    const COLORS = this.look.blocks, tint = (x, y, z) => (this.level.colors ? TINT[this.paint[z][x][y]][2] : COLORS[(x + z * 2 + y) % 4]);
     this.blocks.clear();
     this.grid.forEach((r, z) => r.forEach((h, x) => { for (let y = 0; y < h; y++) {
-      const b = box(this.blocks, 1.18, 1.0, 1.18, (x - 1) * 1.32, 0.58 + y * 1.04, (z - 1) * 1.32, tint(x, y, z));
+      const b = box(this.blocks, 1.18, 1.0, 1.18, this.px(x), 0.58 + y * 1.04, (z - 1) * 1.32, tint(x, y, z));
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (y === h - 1) box(this.blocks, 0.28, 0.1, 0.28, b.position.x + sx * 0.28, b.position.y + 0.55, b.position.z + sz * 0.28, tint(x, y, z));
       b.cell = [x, z]; if (fresh && fresh[0] === x && fresh[1] === z && y === h - 1) this.drop = { b, y: b.position.y, t: 0 };
     } }));
+    this.tags?.forEach(t => { t.free(); t.removeFromParent(); }); this.tags = [];
+    if (this.half) return;
     this.el.front.innerHTML = this.plan(this.want.front, this.marks?.front, this.want.skin); this.el.side.innerHTML = this.plan(this.want.side, this.marks?.side); this.el.top.innerHTML = this.map(this.want.top, this.marks?.top);
     const n = count(this.grid); this.el.n.textContent = `${n} / ${this.want.n}`; this.el.n.classList.toggle('over', n > this.want.n);
   }
@@ -124,13 +146,32 @@ export class Builder {
     if (hit) this.put(...hit.object.cell);
   }
   put(x, z) {
+    if (this.half && x < 2) { this.ctx.say('That side is done. Build on your side.'); return; }
     const h = this.grid[z][x];
     if (this.taking ? h === 0 : h === 3) { if (!this.taking) this.ctx.say('Three blocks is the tallest.'); return; }
     this.grid[z][x] += this.taking ? -1 : 1;
     this.paint[z][x] = this.taking ? this.paint[z][x].slice(0, -1) : this.paint[z][x] + this.color; this.marks = null; sfx.place(); this.draw(this.taking ? null : [x, z]);
   }
+  // Plus, minus or cross floats over every tower that is not a mirror image yet
+  checkMirror() {
+    if (!this.paint.some(r => r[2] || r[3])) return this.tell('Tap the blue squares to add blocks.');
+    this.draw(); const seen = new Set();
+    this.paint.forEach((r, z) => [2, 3].forEach(x => {
+      const want = this.half[z][3 - x], got = r[x]; if (want === got) return;
+      const c = got.length < want.length ? '+' : got.length > want.length ? '−' : '✕'; seen.add(c);
+      const t = makeTag(c, '#ffb02e', '#1d2a5b', 0.8); t.position.set(this.px(x), got.length * 1.04 + 0.75, (z - 1) * 1.32); this.scene.add(t); this.tags.push(t);
+    }));
+    if (!seen.size) return this.win();
+    this.mistakes++; sfx.wrong();
+    this.tell(['Not a mirror yet.', seen.has('+') && 'Plus: add a block.', seen.has('−') && 'Minus: take one away.', seen.has('✕') && 'Cross: change the colours.'].filter(Boolean).join(' '));
+  }
+  win() {
+    sfx.right(); this.won = 1.9; this.coins += 15; this.burst.pop(new THREE.Vector3(0, 3, 0), 44, 6); this.aim = { yaw: this.yaw + 1.6, pitch: 0.5 };
+    this.ctx.say(['Perfect match!', 'Great building!', 'Sharp eyes!', 'Master builder!'][this.i % 4], '#2f8f1f');
+  }
   check() {
     if (this.won) return;
+    if (this.half) return this.checkMirror();
     if (!count(this.grid)) { this.tell('Tap the blue squares to add blocks.'); return; }
     const diff = (a, b) => a.map((v, i) => Math.sign(v - b[i]));
     const seen = { front, side, top }, marks = {}, n = count(this.grid);
@@ -138,10 +179,7 @@ export class Builder {
     if (this.want.skin) { const now = skin(this.paint); marks.front = marks.front.map((m, i) => m || (now[i] === this.want.skin[i] ? 0 : 2)); }
     this.marks = marks; this.draw();
     const viewsOk = Object.values(marks).flat().every(v => v === 0);
-    if (viewsOk && (n === this.want.n || !this.plans[this.i].exact)) {
-      sfx.right(); this.won = 1.9; this.coins += 15; this.burst.pop(new THREE.Vector3(0, 3, 0), 44, 6); this.aim = { yaw: this.yaw + 1.6, pitch: 0.5 };
-      this.ctx.say(['Perfect match!', 'Great building!', 'Sharp eyes!', 'Master builder!'][this.i % 4], '#2f8f1f'); return;
-    }
+    if (viewsOk && (n === this.want.n || !this.plans[this.i].exact)) return this.win();
     this.mistakes++; sfx.wrong();
     this.tell(viewsOk ? (n > this.want.n ? `Both views match, but you used ${n - this.want.n} too many. Can one tower do two jobs?` : `Both views match! Hide ${this.want.n - n} more where nobody can see.`)
       : marks.top?.some(Boolean) ? 'Look at the top picture. Plus means add a block. Cross means take it away.' : marks.front?.includes(2) && !marks.front.some(m => m === 1 || m === -1) ? 'The height is right! Now look at the colours. Start at the bottom.' : 'Look at the arrows. Make those towers taller or shorter.');
@@ -154,7 +192,7 @@ export class Builder {
     this.elly.head.rotation.x = Math.sin(t * 1.4) * 0.08; this.elly.position.y = -0.25 + (this.won > 0 ? Math.abs(Math.sin(t * 9)) * 0.5 : 0);
     if (this.won > 0) { this.won -= dt; if (this.won <= 0) { this.i++; this.load(); } }
     this.burst.update(dt);
-    frame(this.cam, this.ctx.view, this.inset, { x: 0, y: 1.15, z: 0 }, 3.7, this.yaw, this.pitch);
+    frame(this.cam, this.ctx.view, this.inset, { x: 0, y: 1.15, z: 0 }, this.w === 4 ? 4.1 : 3.7, this.yaw, this.pitch);
   }
   layout() { this.inset = this.ctx.panelInset(this.el.panel); }
   finish() {

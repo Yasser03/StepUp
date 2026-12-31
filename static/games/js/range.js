@@ -1,5 +1,5 @@
 // Animal Range: work out the sum, aim, and catch the animal carrying the answer.
-import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeCactus, makePine, makeSnowman, makeSnow, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeCactus, makePine, makeSnowman, makeSnow, makeJungleTree, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
 import { store, recordAnswer, addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 
@@ -20,10 +20,21 @@ const missing = (a, b) => ({ subject: 'addition', text: `${a} + ? = ${a + b}`, a
 // Whole tens: 20 + 30
 const tens = (a, b) => ({ subject: 'addition', text: `${a * 10} + ${b * 10}`, answer: (a + b) * 10, near: [(a + b + 1) * 10, (a + b - 1) * 10, a + b, (a + b + 2) * 10, (a + b) * 10 + 1],
   tip: `${Array(a).fill(10).join(' ')} + ${Array(b).fill(10).join(' ')}`, say: 'Count in tens.' });
+// A two-digit number and a few more, without crossing a ten: 23 + 4
+const tensOnes = (t, o, b) => ({ subject: 'addition', text: `${t * 10 + o} + ${b}`, answer: t * 10 + o + b, near: [t * 10 + o + b + 1, t * 10 + o + b - 1, (t + 1) * 10 + o + b, t + o + b, t * 10 + o + b + 2],
+  tip: `${Array(t).fill(10).join(' ')} ${dots(o)} + ${dots(b)}`, say: 'Count the tens. Then count the dots.' });
+const takeTens = (a, b) => ({ subject: 'subtraction', text: `${a * 10} − ${b * 10}`, answer: (a - b) * 10, near: [(a - b + 1) * 10, (a - b - 1) * 10, a - b, (a - b + 2) * 10, (a + b) * 10],
+  tip: `${a * 10} → ${(a - 1) * 10} → ?`, say: `Count back in tens, ${b} times.` });
+// The first two numbers make ten: 6 + 4 + 5
+const makeTen = (a, c) => ({ subject: 'addition', text: `${a} + ${10 - a} + ${c}`, answer: 10 + c, near: [11 + c, 9 + c, 10, 12 + c, 8 + c], tip: `${dots(a)} ${dots(10 - a)} + ${dots(c)}`, say: 'The first two make ten.' });
+// Times as equal groups: 3 x 2 is three groups of two
+const groups = (k, n) => ({ subject: 'multiplication', text: `${k} × ${n}`, aloud: `${k} groups of ${n}. How many?`, answer: k * n, near: [k * n + n, k * n - n, k + n, k * n + 1, k * n - 1, k * n + 2],
+  tip: Array(k).fill(dots(n)).join('\u2003'), say: `${k} groups of ${n}. Count all the dots.` });
 
 const VALLEY = { sky: 0x5cc2ff, fog: 0x9fdcff, ground: ['#86e02e', '#7ad326'], wall: ['#c0914f', '#a97a3c'], rim: 0x7ad326, hills: [[26, 5, 0x5fc02a], [20, 9, 0x4fae35], [12, 14, 0x8fa3bd], [7, 18, 0xffffff]], plant: k => makeTree(k, k > 1.1 ? 0x1fa84a : 0x25b53c), flowers: 26 };
 const DESERT = { sky: 0x39b8f0, fog: 0xffe3b0, ground: ['#ffd98a', '#f7cb72'], wall: ['#e08a4a', '#cf7538'], rim: 0xf7cb72, hills: [[26, 4, 0xf2bd62], [20, 8, 0xe8ab4c], [14, 12, 0xdc9b3e], [8, 16, 0xd08d32], [3, 20, 0xffe08a]], plant: k => makeCactus(k * 1.15), flowers: 9 };
 const SNOW = { sky: 0x6db9ee, fog: 0xd8efff, ground: ['#f3faff', '#dcedf9'], wall: ['#7fb9e2', '#6ca8d6'], rim: 0xffffff, hills: [[26, 5, 0xe6f3fc], [21, 10, 0xb9d8ee], [15, 15, 0x9cc4e2], [10, 20, 0xe6f3fc], [5, 24, 0xffffff]], plant: k => makePine(k * 0.95), flowers: 0, snow: true };
+const JUNGLE = { sky: 0x58c9c0, fog: 0xa6e6c4, ground: ['#4fb53a', '#43a332'], wall: ['#3f8f4a', '#35803f'], rim: 0x5fd044, hills: [[26, 6, 0x2f8f3e], [21, 12, 0x277d38], [15, 17, 0x1f6b31], [9, 22, 0x2f8f3e]], plant: k => makeJungleTree(k * 0.85), flowers: 20, river: true };
 
 // Levels are data. To open level 2, give it `rounds` and `ask`. Level 1 suits ages 5 to 6.
 export const LEVELS = [
@@ -47,7 +58,14 @@ export const LEVELS = [
     () => tens(rnd(1, 5), rnd(1, 4)),
     () => missing(rnd(8, 12), rnd(3, 7)),
   ] },
-  { name: 'Jungle River' }, { name: 'Dino Valley' },
+  // Tens and ones, taking away tens, making ten, and times as equal groups
+  { name: 'Jungle River', skill: 'Mental maths: tens and ones, making ten, and times as equal groups.', theme: JUNGLE, animals: 5, rounds: [0, 0, 1, 2, 3, 3], ask: [
+    () => { const o = rnd(1, 5); return tensOnes(rnd(2, 4), o, rnd(2, 4)); },
+    () => { const a = rnd(4, 7); return takeTens(a, rnd(2, 3)); },
+    () => makeTen(rnd(5, 9), rnd(2, 6)),
+    () => groups(rnd(2, 4), pick([2, 3, 5])),
+  ] },
+  { name: 'Dino Valley' },
 ];
 
 export class Range {
@@ -82,7 +100,12 @@ export class Range {
       for (const [x, z, k] of [[-8.5, -11, 0.9], [9, -23, 1.1]]) { const m = makeSnowman(k); m.position.set(x, 0, z); m.rotation.y = -x * 0.06; s.add(m); }
       this.snow = makeSnow(); s.add(this.snow);
     }
-    for (let i = 0; i < L.flowers; i++) { const f = makeFlower([0xff5a8a, 0xffffff, 0xffd02b, 0x8d4bff][i % 4]); f.position.set((Math.random() - 0.5) * 22, 0, -4 - Math.random() * 45); s.add(f); }
+    if (L.river) {
+      box(s, 26, 0.06, 4.6, 0, 0.03, -4.6, 0x2fb4f0); for (const z of [-2.2, -7]) box(s, 26, 0.16, 0.4, 0, 0.08, z, 0xe8cf8a);
+      for (const [x, z, w] of [[-5.5, -3.8, 1.2], [-2.4, -5.8, 0.9], [3.2, -4, 1.1], [6.6, -5.6, 1.3]]) { box(s, w, 0.08, w, x, 0.1, z, 0x3fd14a); box(s, w * 0.3, 0.22, w * 0.3, x, 0.22, z, 0xff8fc4); }
+      box(s, 5, 20, 0.6, 0, 10, -67.6, 0x7fdcff); for (const x of [-1.5, 0.2, 1.6]) box(s, 0.5, 20, 0.2, x, 10, -67.2, 0xffffff);
+    }
+    for (let i = 0; i < L.flowers; i++) { const f = makeFlower([0xff5a8a, 0xffffff, 0xffd02b, 0x8d4bff][i % 4]); f.position.set((Math.random() - 0.5) * 22, 0, (L.river ? -8 : -4) - Math.random() * 41); s.add(f); }
   }
 
   buildUI() {
@@ -242,7 +265,7 @@ export class Range {
     this.snow?.fall(dt);
   }
   finish() {
-    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: this.found, tricky: this.tricky, skill: 'Mental maths: adding, taking away and counting in jumps.',
+    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: this.found, tricky: this.tricky, skill: this.level.skill || 'Mental maths: adding, taking away and counting in jumps.',
       line: `You caught ${this.found.length} animals${this.mistakes ? '' : ' without a single mistake'}.` });
   }
   full(q) { return q.full || `${q.text} = ${q.answer}`; }
