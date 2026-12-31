@@ -1,5 +1,5 @@
 // Block Valley: the home valley, menus, daily play time and the loop that runs each game.
-import { THREE, box, makeScene, makeAnimal, makeRobot, makeTree, makeRock, makeFlower, makeCloud, brickTexture, walkPose, frame, ANIMALS, RARITY, HATS, animalInfo } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, makeRobot, makeTree, makeRock, makeFlower, makeCloud, brickTexture, walkPose, frame, ANIMALS, RARITY, HATS, animalInfo, makeTrophy } from './voxel.js';
 import { store, save, msLeft, addPlay, addBonus, playedMinutes, addCoins, setStars, starsFor } from './store.js';
 import { sfx, speak } from './sound.js';
 import { Range, LEVELS as RANGE } from './range.js';
@@ -41,6 +41,8 @@ function takePictures() {
   pics.build = shot(b, 1.1, 0.8);
 }
 
+const champion = () => GAMES.every(g => g.levels.every((_, i) => starsFor(g.id, i + 1)));
+
 // ----- The home valley -----
 class Valley {
   constructor(night) {
@@ -63,8 +65,9 @@ class Valley {
   }
   populate() {
     this.folk.forEach(f => f.g.removeFromParent());
+    if (champion() && !this.trophy) { this.trophy = makeTrophy(); this.trophy.scale.setScalar(1.7); this.trophy.position.set(0, 0, 0.6); this.scene.add(this.trophy); }
     this.folk = store.animals.map((id, i) => {
-      const g = makeAnimal(id, store.hats[id]), a = i * 2.4 + 0.4, r = 1.6 + Math.sqrt(i);
+      const g = makeAnimal(id, store.hats[id]), a = i * 2.4 + 0.4, r = 2.3 + Math.sqrt(i) * 0.8;
       g.scale.setScalar(1.1); g.position.set(Math.sin(a) * r, 0, Math.cos(a) * r + 0.6); g.rotation.y = 0.35 + (Math.random() - 0.5); this.scene.add(g);
       return { g, home: g.position.clone(), to: null, wait: 1 + Math.random() * 5, hop: 0 };
     });
@@ -169,9 +172,11 @@ const ctx = {
   panelInset(p) { const r = p.getBoundingClientRect(), tall = r.width >= view.w - 2; return { top: 60, right: tall ? 0 : r.width, bottom: tall ? r.height : 0 }; },
   done(r) {
     const { g, level } = current, n = r.mistakes <= 1 ? 3 : r.mistakes <= 4 ? 2 : 1;
-    addCoins(r.coins); setStars(g.id, level + 1, n); sfx.win(); setTimeout(() => speak(r.line), 900); game.over = true;
+    const before = champion(); addCoins(r.coins); setStars(g.id, level + 1, n); sfx.win();
+    const champ = !before && champion(); if (champ) r.line = `You finished every level! A gold trophy is waiting in your valley. ${r.line}`;
+    setTimeout(() => speak(r.line), 900); game.over = true;
     const more = msLeft() > 0, nx = g.levels[level + 1], next = more && nx && (nx.rounds || nx.maps || nx.plans);
-    open(`<div class="win"><h2>${['Level done!', 'Great work!', 'Amazing!'][n - 1]}</h2>${stars(n)}<p>${r.line} You earned ${r.coins} coins.</p>
+    open(`<div class="win"><h2>${champ ? 'Valley Champion!' : ['Level done!', 'Great work!', 'Amazing!'][n - 1]}</h2>${stars(n)}<p>${r.line} You earned ${r.coins} coins.</p>
       ${r.found.length ? `<div class="pics">${[...new Set(r.found)].map(id => `<img src="${pics[id]}" alt="${animalInfo(id).name}">`).join('')}</div>` : ''}
       <div class="learn"><p><b>Your brain practised</b><br>${r.skill}</p>${r.tricky.length ? `<p><b>Remember these</b><br>${r.tricky.join(' &nbsp; ')}</p>` : ''}</div>
       ${more ? '' : '<p style="margin-top:10px">That was the last game for today. Time for the valley to sleep.</p>'}

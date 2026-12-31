@@ -151,3 +151,6 @@ dialog .row:last-child { position: sticky; bottom: -22px; background: #fff; marg
 .paints [data-p=W] { color: var(--ink); text-shadow: none; }
 .paints [aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--yellow); }
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) { .paints > * { min-height: 38px; } }
+
+/* The plan plays again and again (Robot City) */
+.plan em { background: #ffb02e; color: var(--ink); }

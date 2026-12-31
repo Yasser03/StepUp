@@ -1,11 +1,11 @@
 // Robo Rescue: plan the whole route first, then press Go and watch the robot follow it.
-import { THREE, box, makeScene, makeAnimal, walkPose, makeRobot, makeTree, makePalm, makeCrystal, makeCloud, shadow, frame, Burst } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, walkPose, makeRobot, makeTree, makePalm, makeCrystal, makeSkyscraper, makeCloud, shadow, frame, Burst } from './voxel.js';
 import { addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 
 // S start  G pup  # path  * gem  R rock (jump it)  . gap
 // B red button opens = red bridge   C blue button opens - blue bridge
-// Levels are data. To open level 5, give it `maps`.
+// Levels are data.
 // `loop` adds the Repeat button. A loop map sets `slots` so the plan only fits when he uses it.
 export const LEVELS = [
   { name: 'First Steps', friend: 'robodog', pet: 'pup', maps: [
@@ -39,7 +39,14 @@ export const LEVELS = [
     { rows: ['G--C', '...=', '...=', '...B', '...S'], tell: 'Two buttons! Red opens red. Blue opens blue.' },
     { rows: ['G.', '=.', '=.', '##', '#B', 'S.'], tell: 'The big one! The bridge is shut. Get to the button first.' },
   ] },
-  { name: 'Robot City' },
+  // New idea: spot the pattern. The whole plan plays again and again until the robot arrives, falls, or goes in a circle
+  { name: 'Robot City', friend: 'robodragon', pet: 'dragon', cycle: true, skill: 'Coding: finding a pattern, so a short plan can do a long job.', look: { sky: 0x2b2f6b, sea: 0x1c2350, tiles: [0x9fb2dc, 0x8a9dca], isle: 0x55628a, plant: () => makeSkyscraper(0.8), dark: true }, maps: [
+    { slots: 1, rows: ['G', '#', '#', '#', '#', 'S'], tell: 'This plan plays again and again! You only need one step.' },
+    { slots: 2, rows: ['G', '.', '#', '#', '.', '#', 'S'], tell: 'Walk, then a gap. Walk, then a gap. What is the pattern?' },
+    { slots: 4, rows: ['####', '#..#', '#..#', 'S..G'], tell: 'Go around the corners. Every side is the same!' },
+    { slots: 4, rows: ['..#G', '.##.', '##..', 'S...'], tell: 'Stairs! Work out one stair. The robot does the rest.' },
+    { slots: 4, rows: ['..#G', '....', '.#*.', '....', '#*..', '....', 'S...'], tell: 'The big one! Giant stairs. Find the pattern.' },
+  ] },
 ];
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];       // north, east, south, west
 const ICON = {
@@ -47,6 +54,7 @@ const ICON = {
   R: '<path d="M11 40V26a8 8 0 0 1 8-8h19M29 8l10 10-10 10"/>', J: '<path d="M8 36c2-24 27-28 31-7M29 25l10 5 5-10"/>',
 };
 const NAME = { F: 'Forward', L: 'Turn left', R: 'Turn right', J: 'Jump' };
+const LOOP = '<svg viewBox="0 0 48 48"><path d="M10 26a14 14 0 0 1 25-9M38 22a14 14 0 0 1-25 9M36 7v11H25M12 41V30h11"/></svg>';
 const svg = k => `<svg viewBox="0 0 48 48">${ICON[k]}</svg>`;
 
 export function parse(rows) {
@@ -120,7 +128,7 @@ export class Robo {
       <div class="panel" id="b-panel">
         <p class="tell" id="b-tell" aria-live="polite"></p>
         <div class="plan" id="b-plan" aria-label="Your plan"></div>
-        <div class="keys">${Object.keys(NAME).map(k => `<button data-c="${k}" aria-label="${NAME[k]}">${svg(k)}<span>${NAME[k]}</span></button>`).join('')}${this.level.loop ? '<button class="loop" id="b-loop"><svg viewBox="0 0 48 48"><path d="M10 26a14 14 0 0 1 25-9M38 22a14 14 0 0 1-25 9M36 7v11H25M12 41V30h11"/></svg>Repeat</button>' : ''}</div>
+        <div class="keys">${Object.keys(NAME).map(k => `<button data-c="${k}" aria-label="${NAME[k]}">${svg(k)}<span>${NAME[k]}</span></button>`).join('')}${this.level.loop ? '<button class="loop" id="b-loop">' + LOOP + 'Repeat</button>' : ''}</div>
         <div class="row">${this.level.fix ? '<button class="soft" id="b-again">Start again</button>' : '<button class="soft" id="b-undo">Undo</button><button class="soft" id="b-clear">Clear</button>'}<button class="go" id="b-go">Go!</button></div>
       </div>`;
     const $ = id => ctx.ui.querySelector('#' + id);
@@ -190,7 +198,7 @@ export class Robo {
   }
   draw(now = -1) {
     this.el.plan.innerHTML = Array.from({ length: this.slots }, (_, i) => this.plan[i]
-      ? `<button data-i="${i}" class="${i === now ? 'now' : i === this.sel ? 'sel' : i === this.bad ? 'bad' : ''}" aria-label="Step ${i + 1}: ${NAME[this.plan[i].c]}${this.plan[i].n > 1 ? `, ${this.plan[i].n} times` : ''}. Tap to ${this.level.fix ? 'change' : 'remove'}">${svg(this.plan[i].c)}${this.plan[i].n > 1 ? `<b>${i === now ? this.rep + 1 : '×' + this.plan[i].n}</b>` : ''}</button>` : '<span></span>').join('');
+      ? `<button data-i="${i}" class="${i === now ? 'now' : i === this.sel ? 'sel' : i === this.bad ? 'bad' : ''}" aria-label="Step ${i + 1}: ${NAME[this.plan[i].c]}${this.plan[i].n > 1 ? `, ${this.plan[i].n} times` : ''}. Tap to ${this.level.fix ? 'change' : 'remove'}">${svg(this.plan[i].c)}${this.plan[i].n > 1 ? `<b>${i === now ? this.rep + 1 : '×' + this.plan[i].n}</b>` : ''}</button>` : '<span></span>').join('') + (this.level.cycle ? `<em aria-label="The plan plays again and again">${LOOP}</em>` : '');
     this.el.go.disabled = this.running || !this.plan.length;
   }
   key(e) {
@@ -200,9 +208,14 @@ export class Robo {
     if (e.key === 'Backspace' && !this.level.fix) this.edit(() => this.plan.pop());
     if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') this.run();
   }
-  run() { if (this.running || !this.plan.length) return; this.reset = 0; this.sel = -1; this.home(); this.running = true; this.bad = -1; this.pc = -1; this.rep = 0; this.next(); }
+  run() { if (this.running || !this.plan.length) return; this.reset = 0; this.sel = -1; this.home(); this.running = true; this.bad = -1; this.pc = -1; this.rep = 0; this.laps = new Set(); this.next(); }
   next() {
     if (this.pc >= 0 && this.rep + 1 < this.plan[this.pc].n) this.rep++; else { this.pc++; this.rep = 0; }
+    if (this.pc >= this.plan.length && this.level.cycle) {
+      const k = [this.s.x, this.s.y, this.s.d].join();
+      if (this.laps.has(k) || !this.plan.some(p => p.c === 'F' || p.c === 'J')) return this.fail(this.pc - 1, 'Round and round! Try a different step.');
+      this.laps.add(k); this.pc = 0;
+    }
     if (this.pc >= this.plan.length) {
       return this.fail(this.pc - 1, this.level.loop ? 'Not there yet. Repeat more, or add a step.' : 'Not there yet. Add more steps.');
     }

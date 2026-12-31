@@ -165,6 +165,31 @@ const MODELS = {
   horse: () => quad({ body: [0.62, 0.62, 1.25], leg: 0.62, c: 0xffffff, legC: 0xeef2fa, hoof: 0x5f6b7f, head: [0.42, 0.46, 0.62], up: 0.46,
     more: (g, H, m) => { const n = box(g, 0.34, 0.75, 0.36, 0, m.lh + m.h + 0.14, m.l / 2 - 0.08, 0xffffff); n.rotation.x = 0.25; box(g, 0.14, 0.8, 0.2, 0, m.lh + m.h + 0.28, m.l / 2 - 0.32, 0xe8b23a); ears(H, 0.13, 0.31, 0.1, 0.18, 0xffffff, 0xffc0cf); box(H, 0.46, 0.2, 0.5, 0, 0.18, 0.02, 0xaeb9cc); box(H, 0.12, 0.36, 0.26, 0, 0.42, -0.06, 0xe8322a);
       box(g, 0.68, 0.5, 0.7, 0, m.lh + 0.42, -0.1, 0x2f7bff); box(g, 0.7, 0.1, 0.72, 0, m.lh + 0.18, -0.1, 0xffd02b); box(g, 0.16, 0.6, 0.16, 0, m.lh + 0.3, -m.l / 2 - 0.1, 0xe8b23a); } }),
+  triceratops: () => quad({ body: [0.86, 0.7, 1.3], leg: 0.36, c: 0x4f9fe0, legC: 0x3b82bd, belly: 0xcfeaff, head: [0.6, 0.5, 0.56], up: 0,
+    more: (g, H, m) => { box(H, 1.05, 0.8, 0.14, 0, 0.2, -m.hd / 2 + 0.02, 0xff8a1f); box(H, 0.8, 0.58, 0.05, 0, 0.2, -m.hd / 2 + 0.12, 0xffd02b); for (const s of [-1, 1]) { const h = box(H, 0.1, 0.1, 0.42, s * 0.2, 0.24, m.hd / 2 + 0.16, 0xffffff); h.rotation.x = -0.4; } box(H, 0.12, 0.2, 0.12, 0, 0.04, m.hd / 2 + 0.14, 0xffffff); box(H, 0.34, 0.2, 0.16, 0, -0.14, m.hd / 2 + 0.06, 0xcfeaff); box(g, 0.34, 0.3, 0.5, 0, m.lh + 0.32, -m.l / 2 - 0.2, 0x3b82bd); } }),
+  stegosaurus: () => quad({ body: [0.72, 0.72, 1.4], leg: 0.38, c: 0x7bc043, legC: 0x5f9c30, belly: 0xe6f5a8, head: [0.42, 0.36, 0.5], up: -0.22,
+    more: (g, H, m) => { [[0.5, 0.3], [0.2, 0.46], [-0.12, 0.54], [-0.44, 0.38]].forEach(([z, k], i) => { const p = box(g, 0.12, k, k, 0, m.lh + m.h + k / 2 - 0.04, z, i % 2 ? 0xffb02e : 0xff6a3d); p.rotation.x = Math.PI / 4; }); box(g, 0.36, 0.32, 0.5, 0, m.lh + 0.34, -m.l / 2 - 0.2, 0x7bc043); box(g, 0.2, 0.2, 0.46, 0, m.lh + 0.36, -m.l / 2 - 0.62, 0x5f9c30); for (const s of [-1, 1]) box(g, 0.36, 0.08, 0.08, s * 0.18, m.lh + 0.46, -m.l / 2 - 0.72, 0xffffff); } }),
+  pterodactyl: () => {
+    const g = bird({ body: [0.52, 0.6, 0.6], c: 0xb0574a, belly: 0xffd9a8, wing: 0x91423a, feet: 0xffb52e, beak: 0xffb52e, head: [0.42, 0.4, 0.46], eye: 0.09, face: (H, w, h, d) => { box(H, 0.2, 0.14, 0.6, 0, -0.08, d / 2 + 0.3, 0xffb52e); const c = box(H, 0.12, 0.18, 0.6, 0, 0.26, -0.3, 0xff6a3d); c.rotation.x = 0.4; } });
+    for (const s of [-1, 1]) { const w = box(g, 1, 0.08, 0.55, s * 0.75, 0.82, -0.05, 0xd9705f); w.rotation.z = s * 0.35; const t = box(g, 0.5, 0.08, 0.36, s * 1.4, 1.1, -0.05, 0x91423a); t.rotation.z = s * 0.5; }
+    return g;
+  },
+  trex: () => {
+    const g = bird({ body: [0.8, 0.85, 0.95], c: 0xe0402f, belly: 0xffe0a0, wing: 0xc23223, feet: 0x9c2418, beak: 0xe0402f, head: [0.68, 0.6, 0.62], eye: 0.11,
+      face: (H, w, h, d) => { box(H, 0.6, 0.26, 0.42, 0, 0.02, d / 2 + 0.2, 0xe0402f); box(H, 0.54, 0.14, 0.38, 0, -0.22, d / 2 + 0.18, 0xffe0a0); for (const x of [-0.22, -0.07, 0.08, 0.23]) box(H, 0.07, 0.1, 0.05, x, -0.13, d / 2 + 0.41, 0xffffff); for (const s of [-1, 1]) box(H, 0.18, 0.08, 0.16, s * 0.2, 0.26, d / 2 - 0.02, 0x9c2418); } });
+    for (const s of [-1, 1]) box(g, 0.1, 0.1, 0.32, s * 0.28, 0.8, 0.58, 0xc23223);
+    box(g, 0.5, 0.42, 0.55, 0, 0.55, -0.66, 0xe0402f); box(g, 0.3, 0.28, 0.5, 0, 0.6, -1.1, 0xc23223); for (const z of [0.2, -0.1, -0.4]) box(g, 0.14, 0.2, 0.2, 0, 1.12, z, 0xffb02e);
+    return g;
+  },
+  robodragon: () => quad({ body: [0.76, 0.7, 1.25], leg: 0.42, c: 0x33415f, legC: 0x55628a, belly: 0x2fe3ff, head: [0.6, 0.5, 0.6], up: 0.3,
+    more: (g, H, m) => { box(g, 0.32, 0.55, 0.32, 0, m.lh + m.h + 0.08, m.l / 2 - 0.05, 0x55628a); box(H, 0.52, 0.16, 0.03, 0, 0.06, m.hd / 2 + 0.02, 0x2fe3ff); snout(H, 0.42, 0.2, 0.26, -0.14, m.hd / 2, 0x55628a, 0xffd02b); for (const s of [-1, 1]) { box(H, 0.1, 0.34, 0.1, s * 0.22, 0.4, -0.14, 0xffd02b);
+      const w = box(g, 1, 0.08, 0.66, s * 0.82, m.lh + 0.95, -0.05, 0x2fe3ff); w.rotation.z = s * 0.5; } for (const z of [0.3, -0.05, -0.4]) box(g, 0.12, 0.2, 0.18, 0, m.lh + m.h + 0.1, z, 0xffd02b); box(g, 0.26, 0.26, 0.6, 0, m.lh + 0.3, -m.l / 2 - 0.26, 0x33415f); box(g, 0.2, 0.2, 0.2, 0, m.lh + 0.3, -m.l / 2 - 0.64, 0xff5a2b); } }),
+  alien: () => {
+    const g = bird({ body: [0.56, 0.6, 0.46], c: 0x6a5cff, belly: 0xffffff, wing: 0x55e07a, feet: 0x2b2b6b, beak: 0x2fb457, head: [0.84, 0.62, 0.56], hc: 0x55e07a, eye: 0.17,
+      face: (H, w, h) => { for (const s of [-1, 1]) { box(H, 0.06, 0.3, 0.06, s * 0.22, h / 2 + 0.14, 0, 0x2fb457); box(H, 0.16, 0.16, 0.16, s * 0.22, h / 2 + 0.34, 0, 0xff5ac8); } } });
+    box(g, 0.2, 0.2, 0.06, 0, 0.55, 0.26, 0xffd02b);
+    return g;
+  },
   monkey: () => quad({ body: [0.58, 0.56, 0.85], leg: 0.42, c: 0x8f5a33, legC: 0x7a4a28, hoof: 0xf0c79a, belly: 0xf0c79a, head: [0.62, 0.56, 0.48], up: 0.16,
     more: (g, H, m) => { box(H, 0.48, 0.38, 0.03, 0, -0.04, m.hd / 2, 0xf0c79a); eyes(H, 0.17, 0.05, m.hd / 2 + 0.02); box(H, 0.34, 0.18, 0.12, 0, -0.16, m.hd / 2 + 0.05, 0xf0c79a); box(H, 0.2, 0.04, 0.02, 0, -0.18, m.hd / 2 + 0.12, 0x7a3326); ears(H, 0.38, 0.02, 0.18, 0.24, 0x8f5a33, 0xf0c79a);
       box(g, 0.11, 0.11, 0.4, 0, m.lh + 0.42, -m.l / 2 - 0.18, 0x7a4a28); box(g, 0.11, 0.6, 0.11, 0, m.lh + 0.68, -m.l / 2 - 0.36, 0x7a4a28); box(g, 0.11, 0.11, 0.28, 0, m.lh + 0.98, -m.l / 2 - 0.24, 0x7a4a28); } }),
@@ -200,10 +225,12 @@ export const ANIMALS = [
   { id: 'husky', name: 'Husky', rarity: 2, zone: 2, where: 'In Snow Peak' }, { id: 'yeti', name: 'Yeti', rarity: 3, zone: 2, where: 'In Snow Peak' },
   { id: 'frog', name: 'Tree frog', rarity: 0, zone: 3, where: 'In Jungle River' }, { id: 'crocodile', name: 'Crocodile', rarity: 1, zone: 3, where: 'In Jungle River' },
   { id: 'tiger', name: 'Tiger', rarity: 2, zone: 3, where: 'In Jungle River' }, { id: 'gorilla', name: 'Golden gorilla', rarity: 3, zone: 3, where: 'In Jungle River' },
+  { id: 'triceratops', name: 'Triceratops', rarity: 0, zone: 4, where: 'In Dino Valley' }, { id: 'stegosaurus', name: 'Stegosaurus', rarity: 1, zone: 4, where: 'In Dino Valley' },
+  { id: 'pterodactyl', name: 'Pterodactyl', rarity: 2, zone: 4, where: 'In Dino Valley' }, { id: 'trex', name: 'T. rex', rarity: 3, zone: 4, where: 'In Dino Valley' },
   { id: 'robodog', name: 'Robo-pup', rarity: 3, from: 'Finish First Steps' },
-  { id: 'robocat', name: 'Robo-kitten', rarity: 3, from: 'Finish Loop Lagoon' }, { id: 'robodino', name: 'Robo-dino', rarity: 3, from: 'Finish Gem Mine' }, { id: 'robobunny', name: 'Robo-bunny', rarity: 3, from: 'Finish Button Bridge' },
+  { id: 'robocat', name: 'Robo-kitten', rarity: 3, from: 'Finish Loop Lagoon' }, { id: 'robodino', name: 'Robo-dino', rarity: 3, from: 'Finish Gem Mine' }, { id: 'robobunny', name: 'Robo-bunny', rarity: 3, from: 'Finish Button Bridge' }, { id: 'robodragon', name: 'Robo-dragon', rarity: 3, from: 'Finish Robot City' },
   { id: 'elephant', name: 'Elephant', rarity: 3, from: 'Finish Garden Wall' },
-  { id: 'monkey', name: 'Monkey', rarity: 3, from: 'Finish Treehouse' }, { id: 'parrot', name: 'Parrot', rarity: 3, from: 'Finish Lighthouse' }, { id: 'horse', name: 'Royal horse', rarity: 3, from: 'Finish Castle Gate' },
+  { id: 'monkey', name: 'Monkey', rarity: 3, from: 'Finish Treehouse' }, { id: 'parrot', name: 'Parrot', rarity: 3, from: 'Finish Lighthouse' }, { id: 'horse', name: 'Royal horse', rarity: 3, from: 'Finish Castle Gate' }, { id: 'alien', name: 'Little alien', rarity: 3, from: 'Finish Space Tower' },
 ];
 export const RARITY = [
   { name: 'Common', color: '#2f8f1f', coins: 5 }, { name: 'Uncommon', color: '#0b7fc4', coins: 10 },
@@ -323,6 +350,33 @@ export function makeCastle() {
   box(g, 7, 3, 1.6, 0, 1.5, 0, stone); for (let i = 0; i < 6; i++) box(g, 0.6, 0.6, 1.6, -2.9 + i * 1.16, 3.3, 0, 0xa5b2c8);
   box(g, 1.8, 2.2, 0.2, 0, 1.1, 0.8, 0x7a4a28); for (const x of [-0.5, 0, 0.5]) box(g, 0.1, 2.2, 0.06, x, 1.1, 0.93, 0x4d2d15);
   for (const s of [-1, 1]) { box(g, 2.2, 5.4, 2.2, s * 3.6, 2.7, 0, 0xc9d3e2); box(g, 2.6, 0.5, 2.6, s * 3.6, 5.5, 0, 0xa5b2c8); [2.2, 1.5, 0.8].forEach((w, i) => box(g, w, 0.6, w, s * 3.6, 6 + i * 0.6, 0, i % 2 ? 0x2563dc : 0x2f7bff)); box(g, 0.1, 1.2, 0.1, s * 3.6, 8, 0, 0x5f6b7f); box(g, 0.8, 0.45, 0.06, s * 3.6 + 0.42, 8.35, 0, 0xe8322a); box(g, 0.5, 0.8, 0.1, s * 3.6, 3.8, 1.12, 0x1d2a5b); }
+  return g;
+}
+export function makeSkyscraper(s = 1) {
+  const g = new THREE.Group();
+  [[0, 0, 5.5, 0x55628a], [-1.5, 0.5, 3.6, 0x6a5cff], [1.4, 0.4, 4.4, 0x2f7bff]].forEach(([x, z, h, c], k) => { box(g, 1.4, h, 1.4, x, h / 2, z, c); for (let y = 0.6; y < h - 0.3; y += 0.7) for (const i of [-1, 1]) if ((y * 10 + i + k) % 3 > 0.6) box(g, 0.32, 0.36, 0.05, x + i * 0.33, y, z + 0.71, 0xffe27a); });
+  box(g, 0.1, 1, 0.1, 0, 6, 0, 0xffffff); box(g, 0.2, 0.2, 0.2, 0, 6.5, 0, 0xff4a3d); g.scale.setScalar(s);
+  return g;
+}
+export function makeRocket() {
+  const g = new THREE.Group();
+  box(g, 2, 5, 2, 0, 3.7, 0, 0xffffff); box(g, 2.04, 0.7, 2.04, 0, 2.2, 0, 0xe8322a); [1.6, 1.1, 0.6].forEach((w, i) => box(g, w, 0.7, w, 0, 6.5 + i * 0.7, 0, 0xe8322a));
+  box(g, 1, 1, 0.1, 0, 4.8, 1.02, 0x2f7bff); box(g, 0.6, 0.6, 0.12, 0, 4.8, 1.04, 0x9fdcff); for (const [x, z] of [[-1.3, 0], [1.3, 0], [0, -1.3], [0, 1.3]]) box(g, x ? 0.8 : 0.3, 1.8, x ? 0.3 : 0.8, x, 1.3, z, 0x2f7bff); box(g, 1.3, 0.7, 1.3, 0, 0.85, 0, 0x55628a);
+  return g;
+}
+export function makeEggs() {
+  const g = new THREE.Group();
+  box(g, 2, 0.3, 2, 0, 0.15, 0, 0x9a6b35); box(g, 1.5, 0.1, 1.5, 0, 0.32, 0, 0x7a4f22);
+  [[-0.35, 0.2, 0xfff0d0], [0.35, 0.1, 0xc8f0ff], [0, -0.35, 0xffd9e6]].forEach(([x, z, c]) => { box(g, 0.5, 0.6, 0.5, x, 0.6, z, c); box(g, 0.32, 0.2, 0.32, x, 0.98, z, c); box(g, 0.14, 0.14, 0.02, x + 0.08, 0.65, z + 0.26, 0x55b36a); });
+  shadow(g, 1.2);
+  return g;
+}
+// Stands in the home valley once every level is finished
+export function makeTrophy() {
+  const g = new THREE.Group(), gold = 0xffc91f;
+  box(g, 1.2, 0.5, 1.2, 0, 0.25, 0, 0x33415f); box(g, 0.7, 0.2, 0.7, 0, 0.6, 0, gold); box(g, 0.26, 0.5, 0.26, 0, 0.9, 0, 0xe0a80c); box(g, 0.8, 0.25, 0.8, 0, 1.25, 0, gold); box(g, 1.1, 0.8, 1.1, 0, 1.75, 0, gold); box(g, 0.8, 0.05, 0.8, 0, 2.16, 0, 0xb98500);
+  for (const s of [-1, 1]) { box(g, 0.35, 0.14, 0.2, s * 0.7, 2, 0, gold); box(g, 0.14, 0.5, 0.2, s * 0.82, 1.75, 0, gold); box(g, 0.35, 0.14, 0.2, s * 0.7, 1.5, 0, gold); } box(g, 0.4, 0.4, 0.06, 0, 1.75, 0.57, 0xffffff);
+  shadow(g, 1);
   return g;
 }
 export function makePalm(s = 1) {

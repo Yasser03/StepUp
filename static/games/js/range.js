@@ -1,5 +1,5 @@
 // Animal Range: work out the sum, aim, and catch the animal carrying the answer.
-import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeCactus, makePine, makeSnowman, makeSnow, makeJungleTree, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeCactus, makePine, makeSnowman, makeSnow, makeJungleTree, makePalm, makeEggs, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
 import { store, recordAnswer, addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 
@@ -29,14 +29,23 @@ const takeTens = (a, b) => ({ subject: 'subtraction', text: `${a * 10} − ${b *
 const makeTen = (a, c) => ({ subject: 'addition', text: `${a} + ${10 - a} + ${c}`, answer: 10 + c, near: [11 + c, 9 + c, 10, 12 + c, 8 + c], tip: `${dots(a)} ${dots(10 - a)} + ${dots(c)}`, say: 'The first two make ten.' });
 // Times as equal groups: 3 x 2 is three groups of two
 const groups = (k, n) => ({ subject: 'multiplication', text: `${k} × ${n}`, aloud: `${k} groups of ${n}. How many?`, answer: k * n, near: [k * n + n, k * n - n, k + n, k * n + 1, k * n - 1, k * n + 2],
-  tip: Array(k).fill(dots(n)).join('\u2003'), say: `${k} groups of ${n}. Count all the dots.` });
+  tip: Array(k).fill(n === 10 ? '10' : dots(n)).join('\u2003'), say: n === 10 ? 'Count in tens.' : `${k} groups of ${n}. Count all the dots.` });
+// Two-digit numbers: 34 + 20 changes only the tens, 38 − 5 changes only the ones
+const addTens = (t, o, u) => ({ subject: 'addition', text: `${t * 10 + o} + ${u * 10}`, answer: (t + u) * 10 + o, near: [(t + u + 1) * 10 + o, (t + u - 1) * 10 + o, t * 10 + o + u, (t + u) * 10 + o + 1, (t + u) * 10],
+  tip: `${Array(t).fill(10).join(' ')} ${dots(o)} + ${Array(u).fill(10).join(' ')}`, say: 'Count all the tens. Then count the dots.' });
+const takeOnes = (t, o, b) => ({ subject: 'subtraction', text: `${t * 10 + o} − ${b}`, answer: t * 10 + o - b, near: [t * 10 + o - b + 1, t * 10 + o - b - 1, (t - 1) * 10 + o - b, o - b, t * 10 + o - b + 2],
+  tip: `${Array(t).fill(10).join(' ')} ${dots(o - b)}${dots(b, '○')}`, say: 'Count the tens. Then count the full dots.' });
+// Halves as two fair shares
+const half = n => ({ subject: 'division', text: `Half of ${n * 2}`, aloud: `What is half of ${n * 2}?`, answer: n, near: [n + 1, n - 1, n * 2, n + 2, n - 2],
+  tip: `${dots(n)}\u2003${dots(n, '○')}`, say: 'Two fair shares. How many in one share?' });
 
 const VALLEY = { sky: 0x5cc2ff, fog: 0x9fdcff, ground: ['#86e02e', '#7ad326'], wall: ['#c0914f', '#a97a3c'], rim: 0x7ad326, hills: [[26, 5, 0x5fc02a], [20, 9, 0x4fae35], [12, 14, 0x8fa3bd], [7, 18, 0xffffff]], plant: k => makeTree(k, k > 1.1 ? 0x1fa84a : 0x25b53c), flowers: 26 };
 const DESERT = { sky: 0x39b8f0, fog: 0xffe3b0, ground: ['#ffd98a', '#f7cb72'], wall: ['#e08a4a', '#cf7538'], rim: 0xf7cb72, hills: [[26, 4, 0xf2bd62], [20, 8, 0xe8ab4c], [14, 12, 0xdc9b3e], [8, 16, 0xd08d32], [3, 20, 0xffe08a]], plant: k => makeCactus(k * 1.15), flowers: 9 };
 const SNOW = { sky: 0x6db9ee, fog: 0xd8efff, ground: ['#f3faff', '#dcedf9'], wall: ['#7fb9e2', '#6ca8d6'], rim: 0xffffff, hills: [[26, 5, 0xe6f3fc], [21, 10, 0xb9d8ee], [15, 15, 0x9cc4e2], [10, 20, 0xe6f3fc], [5, 24, 0xffffff]], plant: k => makePine(k * 0.95), flowers: 0, snow: true };
 const JUNGLE = { sky: 0x58c9c0, fog: 0xa6e6c4, ground: ['#4fb53a', '#43a332'], wall: ['#3f8f4a', '#35803f'], rim: 0x5fd044, hills: [[26, 6, 0x2f8f3e], [21, 12, 0x277d38], [15, 17, 0x1f6b31], [9, 22, 0x2f8f3e]], plant: k => makeJungleTree(k * 0.85), flowers: 20, river: true };
+const DINO = { sky: 0xff9d5c, fog: 0xffd0a0, ground: ['#b9c94a', '#abbb3e'], wall: ['#a8623c', '#965332'], rim: 0x7fae35, hills: [[26, 3, 0x8a5a3a], [20, 6, 0x7a4c30], [14, 9, 0x6a4028], [9, 12, 0x5a3420], [5, 13.5, 0xff5a1f]], plant: k => makePalm(k * 1.4), flowers: 10, dino: true };
 
-// Levels are data. To open level 2, give it `rounds` and `ask`. Level 1 suits ages 5 to 6.
+// Levels are data: `rounds` picks which `ask` each round uses. Level 1 suits ages 5 to 6.
 export const LEVELS = [
   { name: 'Green Valley', animals: 4, rounds: [0, 0, 1, 2, 3], ask: [
     () => add(rnd(1, 5), rnd(1, 4)),                       // up to 9
@@ -65,7 +74,13 @@ export const LEVELS = [
     () => makeTen(rnd(5, 9), rnd(2, 6)),
     () => groups(rnd(2, 4), pick([2, 3, 5])),
   ] },
-  { name: 'Dino Valley' },
+  // Changing only the tens or only the ones, bigger groups, and halves
+  { name: 'Dino Valley', skill: 'Mental maths: tens and ones, times as equal groups, and halves as fair shares.', theme: DINO, animals: 5, rounds: [0, 1, 2, 2, 3, 3], ask: [
+    () => addTens(rnd(2, 5), rnd(1, 5), rnd(1, 3)),
+    () => { const o = rnd(5, 9); return takeOnes(rnd(2, 4), o, rnd(2, 4)); },
+    () => groups(rnd(3, 5), pick([2, 5, 10])),
+    () => half(rnd(2, 10)),
+  ] },
 ];
 
 export class Range {
@@ -99,6 +114,11 @@ export class Range {
     if (L.snow) {
       for (const [x, z, k] of [[-8.5, -11, 0.9], [9, -23, 1.1]]) { const m = makeSnowman(k); m.position.set(x, 0, z); m.rotation.y = -x * 0.06; s.add(m); }
       this.snow = makeSnow(); s.add(this.snow);
+    }
+    if (L.dino) {
+      const lava = c => new THREE.MeshBasicMaterial({ color: c, fog: false });         // glows through the haze
+      for (const [x, z] of [[-7.5, -9], [8.6, -20], [-9, -30]]) { const e = makeEggs(); e.position.set(x, 0, z); e.rotation.y = x; s.add(e); }
+      for (const [x, y, z, h] of [[0, 10.5, -79.8, 3], [-1.5, 7.5, -75.8, 3], [0.8, 4.5, -71.8, 3], [-0.6, 1.5, -67.8, 3]]) box(s, 1.6, h, 0.4, x, y, z, lava(0xff4a12)); box(s, 5, 1.2, 4, 0, 12.8, -85.9, lava(0xff4a12)); box(s, 3, 1.4, 3, 0, 14, -86, lava(0xffe04a));
     }
     if (L.river) {
       box(s, 26, 0.06, 4.6, 0, 0.03, -4.6, 0x2fb4f0); for (const z of [-2.2, -7]) box(s, 26, 0.16, 0.4, 0, 0.08, z, 0xe8cf8a);
