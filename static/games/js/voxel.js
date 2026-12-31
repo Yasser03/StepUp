@@ -136,6 +136,16 @@ const MODELS = {
     for (const s of [-1, 1]) { const a = box(g, 0.26, 0.85, 0.3, s * 0.74, 1.15, 0.05, 0xf2fbff); a.rotation.z = s * 2.6; box(g, 0.28, 0.2, 0.32, s * 0.96, 1.6, 0.05, 0x58a6dd); }
     return g;
   },
+  robodino: () => quad({ body: [0.66, 0.62, 1.15], leg: 0.44, c: 0x2fc7a4, legC: 0x1b7f74, belly: 0xffd02b, head: [0.56, 0.48, 0.62], up: 0.42,
+    more: (g, H, m) => { box(g, 0.3, 0.7, 0.3, 0, m.lh + m.h + 0.1, m.l / 2 - 0.08, 0x2fc7a4); snout(H, 0.44, 0.24, 0.22, -0.1, m.hd / 2, 0x7ce8cf, 0x1b7f74); box(H, 0.05, 0.2, 0.05, 0, 0.34, 0, 0x33415f); box(H, 0.14, 0.14, 0.14, 0, 0.48, 0, 0xff5a2b);
+      for (const [z, k] of [[0.3, 0.2], [0, 0.32], [-0.32, 0.22]]) box(g, 0.12, k, 0.24, 0, m.lh + m.h + k / 2, z, 0xff5a2b); box(g, 0.34, 0.32, 0.5, 0, m.lh + 0.34, -m.l / 2 - 0.22, 0x2fc7a4); box(g, 0.2, 0.2, 0.42, 0, m.lh + 0.4, -m.l / 2 - 0.62, 0x1b7f74); } }),
+  parrot: () => {
+    const g = bird({ body: [0.6, 0.72, 0.52], c: 0xf0392b, belly: 0xffd02b, wing: 0x2f7bff, feet: 0x5f6b7f, beak: 0x2b2b38, head: [0.56, 0.5, 0.5], eye: 0.09,
+      face: (H, w, h, d) => { box(H, 0.48, 0.24, 0.04, 0, 0.04, d / 2 + 0.01, 0xffffff); box(H, 0.14, 0.24, 0.3, 0, h / 2 + 0.08, -0.05, 0xff8a1f); } });
+    for (const s of [-1, 1]) box(g, 0.13, 0.2, 0.36, s * 0.36, 0.42, -0.02, 0x34c759);
+    [[-0.13, 0x2f7bff], [0.13, 0xf0392b]].forEach(([x, c]) => { const t = box(g, 0.18, 0.1, 0.7, x, 0.3, -0.5, c); t.rotation.x = 0.5; });
+    return g;
+  },
   monkey: () => quad({ body: [0.58, 0.56, 0.85], leg: 0.42, c: 0x8f5a33, legC: 0x7a4a28, hoof: 0xf0c79a, belly: 0xf0c79a, head: [0.62, 0.56, 0.48], up: 0.16,
     more: (g, H, m) => { box(H, 0.48, 0.38, 0.03, 0, -0.04, m.hd / 2, 0xf0c79a); eyes(H, 0.17, 0.05, m.hd / 2 + 0.02); box(H, 0.34, 0.18, 0.12, 0, -0.16, m.hd / 2 + 0.05, 0xf0c79a); box(H, 0.2, 0.04, 0.02, 0, -0.18, m.hd / 2 + 0.12, 0x7a3326); ears(H, 0.38, 0.02, 0.18, 0.24, 0x8f5a33, 0xf0c79a);
       box(g, 0.11, 0.11, 0.4, 0, m.lh + 0.42, -m.l / 2 - 0.18, 0x7a4a28); box(g, 0.11, 0.6, 0.11, 0, m.lh + 0.68, -m.l / 2 - 0.36, 0x7a4a28); box(g, 0.11, 0.11, 0.28, 0, m.lh + 0.98, -m.l / 2 - 0.24, 0x7a4a28); } }),
@@ -170,9 +180,9 @@ export const ANIMALS = [
   { id: 'seal', name: 'Seal', rarity: 0, zone: 2, where: 'In Snow Peak' }, { id: 'polarbear', name: 'Polar bear', rarity: 1, zone: 2, where: 'In Snow Peak' },
   { id: 'husky', name: 'Husky', rarity: 2, zone: 2, where: 'In Snow Peak' }, { id: 'yeti', name: 'Yeti', rarity: 3, zone: 2, where: 'In Snow Peak' },
   { id: 'robodog', name: 'Robo-pup', rarity: 3, from: 'Finish First Steps' },
-  { id: 'robocat', name: 'Robo-kitten', rarity: 3, from: 'Finish Loop Lagoon' },
+  { id: 'robocat', name: 'Robo-kitten', rarity: 3, from: 'Finish Loop Lagoon' }, { id: 'robodino', name: 'Robo-dino', rarity: 3, from: 'Finish Gem Mine' },
   { id: 'elephant', name: 'Elephant', rarity: 3, from: 'Finish Garden Wall' },
-  { id: 'monkey', name: 'Monkey', rarity: 3, from: 'Finish Treehouse' },
+  { id: 'monkey', name: 'Monkey', rarity: 3, from: 'Finish Treehouse' }, { id: 'parrot', name: 'Parrot', rarity: 3, from: 'Finish Lighthouse' },
 ];
 export const RARITY = [
   { name: 'Common', color: '#2f8f1f', coins: 5 }, { name: 'Uncommon', color: '#0b7fc4', coins: 10 },
@@ -265,6 +275,19 @@ export function makeSnow() {
   s.frustumCulled = false;
   s.fall = dt => { for (let i = 0; i < n; i++) { p[i * 3 + 1] -= dt * (1 + (i % 5) * 0.2); if (p[i * 3 + 1] < 0) p[i * 3 + 1] = 14; } geo.attributes.position.needsUpdate = true; };
   return s;
+}
+export function makeCrystal(s = 1) {
+  const g = new THREE.Group();
+  [[0, 2.4, 0, 0, 0xff5ac8], [0.6, 1.5, 0.2, -0.3, 0x5fe0f0], [-0.6, 1.7, 0, 0.3, 0xa974ff], [0.1, 1.1, 0.6, 0.15, 0xffd02b]].forEach(([x, h, z, r, c]) => { const m = box(g, 0.5, h, 0.5, x, h / 2, z, c); m.rotation.z = r; });
+  g.scale.setScalar(s);
+  return g;
+}
+export function makeLighthouse() {
+  const g = new THREE.Group();
+  box(g, 5, 0.9, 5, 0, 0.45, 0, 0x9aa8bd);
+  for (let i = 0; i < 5; i++) { const w = 2.6 - i * 0.2; box(g, w, 1.3, w, 0, 1.55 + i * 1.3, 0, i % 2 ? 0xffffff : 0xe8322a); }
+  box(g, 2.5, 0.25, 2.5, 0, 7.5, 0, 0x1d2a5b); box(g, 1.3, 1.1, 1.3, 0, 8.15, 0, 0xffe25a); box(g, 1.8, 0.4, 1.8, 0, 8.9, 0, 0xe8322a); box(g, 0.9, 0.4, 0.9, 0, 9.3, 0, 0xe8322a); box(g, 0.8, 1.3, 0.1, 0, 1.6, 1.32, 0x1d2a5b);
+  return g;
 }
 export function makePalm(s = 1) {
   const g = new THREE.Group();

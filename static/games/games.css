@@ -144,3 +144,10 @@ dialog .row:last-child { position: sticky; bottom: -22px; background: #fff; marg
 /* Readable on snow as well as grass */
 .ring:not(.on) svg { filter: drop-shadow(0 0 1px #1d2a5b) drop-shadow(0 0 1px #1d2a5b) drop-shadow(0 0 2px #1d2a5b); }
 .zoom { padding: 5px; border-radius: 19px; background: rgba(29, 42, 91, .45); margin: -5px; }
+
+/* Bug hunt (Gem Mine) and colours (Lighthouse) */
+.plan .sel { background: var(--yellow); color: var(--ink); box-shadow: 0 0 0 4px var(--ink); }
+.paints > * { background: var(--p); color: #fff; border: 3px solid rgba(29, 42, 91, .3); text-shadow: 0 1px 2px var(--ink), 0 0 2px var(--ink); }
+.paints [data-p=W] { color: var(--ink); text-shadow: none; }
+.paints [aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--yellow); }
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) { .paints > * { min-height: 38px; } }

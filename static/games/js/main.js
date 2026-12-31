@@ -64,8 +64,8 @@ class Valley {
   populate() {
     this.folk.forEach(f => f.g.removeFromParent());
     this.folk = store.animals.map((id, i) => {
-      const g = makeAnimal(id, store.hats[id]), a = i * 2.4 + 0.4, r = 1.6 + Math.sqrt(i) * 1.25;
-      g.scale.setScalar(1.25); g.position.set(Math.sin(a) * r, 0, Math.cos(a) * r + 0.6); g.rotation.y = 0.35 + (Math.random() - 0.5); this.scene.add(g);
+      const g = makeAnimal(id, store.hats[id]), a = i * 2.4 + 0.4, r = 1.6 + Math.sqrt(i);
+      g.scale.setScalar(1.1); g.position.set(Math.sin(a) * r, 0, Math.cos(a) * r + 0.6); g.rotation.y = 0.35 + (Math.random() - 0.5); this.scene.add(g);
       return { g, home: g.position.clone(), to: null, wait: 1 + Math.random() * 5, hop: 0 };
     });
   }

@@ -1,10 +1,10 @@
 // Robo Rescue: plan the whole route first, then press Go and watch the robot follow it.
-import { THREE, box, makeScene, makeAnimal, walkPose, makeRobot, makeTree, makePalm, makeCloud, shadow, frame, Burst } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, walkPose, makeRobot, makeTree, makePalm, makeCrystal, makeCloud, shadow, frame, Burst } from './voxel.js';
 import { addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 
 // S start  G pup  # path  * gem  R rock (jump it)  . gap
-// Levels are data. To open level 3, give it `maps`.
+// Levels are data. To open level 4, give it `maps`.
 // `loop` adds the Repeat button. A loop map sets `slots` so the plan only fits when he uses it.
 export const LEVELS = [
   { name: 'First Steps', friend: 'robodog', pet: 'pup', maps: [
@@ -21,7 +21,15 @@ export const LEVELS = [
     { slots: 4, rows: ['G*##', '...#', '...*', '...S'], tell: 'Get both gems. How many steps is each side?' },
     { slots: 6, rows: ['#*##', '...#', '#..G', '....', 'S...'], tell: 'The big one! Jump, then walk. Repeat will help you.' },
   ] },
-  { name: 'Gem Mine' }, { name: 'Button Bridge' }, { name: 'Robot City' },
+  // Bug hunt: `bug` is a ready-made plan with exactly one wrong step to find and change
+  { name: 'Gem Mine', friend: 'robodino', pet: 'dino', fix: true, look: { sky: 0x3a2a78, sea: 0x241a55, tiles: [0x9db4e0, 0x86a0d2], isle: 0x6a58b8, plant: () => makeCrystal(1), dark: true }, maps: [
+    { rows: ['G', '#', '#', 'S'], bug: 'FRF', tell: 'Oh no! This plan has one wrong step. Press Go and watch.' },
+    { rows: ['##G', '#..', 'S..'], bug: 'FFLFF', tell: 'One step is wrong again. Press Go to find it.' },
+    { rows: ['G', '#', '.', '#', 'S'], bug: 'FFF', tell: 'Mind the gap! Which step should be a jump?' },
+    { rows: ['*#RG', '#...', 'S...'], bug: 'FFRFF', tell: 'There is a rock in the way. Fix one step.' },
+    { rows: ['##*#', '#..#', '#..G', 'S...'], bug: 'FFFRFFFLFF', tell: 'The big one! Watch closely. Only one step is wrong.' },
+  ] },
+  { name: 'Button Bridge' }, { name: 'Robot City' },
 ];
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];       // north, east, south, west
 const ICON = {
@@ -92,32 +100,35 @@ export class Robo {
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.look.sea }));
     sea.position.y = -3; this.scene.add(sea);
     for (const [x, z, k] of [[-9, -9, 1], [9, -13, 1.3], [-13, 3, 1.2], [12, 1, 0.9]]) {
-      const isle = new THREE.Group(); box(isle, 5, 1, 4.4, 0, 0, 0, 0xf6d98a); box(isle, 4, 0.7, 3.4, 0, 0.8, 0, 0x7ad326);
+      const isle = new THREE.Group(); box(isle, 5, 1, 4.4, 0, 0, 0, 0xf6d98a); box(isle, 4, 0.7, 3.4, 0, 0.8, 0, this.look.isle || 0x7ad326);
       const t = this.look.plant(); t.position.y = 1.15; isle.add(t); isle.position.set(x, -3, z); isle.scale.setScalar(k); this.scene.add(isle);
     }
-    this.clouds = [[-10, 5, -22], [11, 7, -26]].map(p => { const c = makeCloud(0.9); c.position.set(...p); this.scene.add(c); return c; });
+    this.clouds = (this.look.dark ? [] : [[-10, 5, -22], [11, 7, -26]]).map(p => { const c = makeCloud(0.9); c.position.set(...p); this.scene.add(c); return c; });
     ctx.ui.innerHTML = `
       <div class="panel" id="b-panel">
         <p class="tell" id="b-tell" aria-live="polite"></p>
         <div class="plan" id="b-plan" aria-label="Your plan"></div>
         <div class="keys">${Object.keys(NAME).map(k => `<button data-c="${k}" aria-label="${NAME[k]}">${svg(k)}<span>${NAME[k]}</span></button>`).join('')}${this.level.loop ? '<button class="loop" id="b-loop"><svg viewBox="0 0 48 48"><path d="M10 26a14 14 0 0 1 25-9M38 22a14 14 0 0 1-25 9M36 7v11H25M12 41V30h11"/></svg>Repeat</button>' : ''}</div>
-        <div class="row"><button class="soft" id="b-undo">Undo</button><button class="soft" id="b-clear">Clear</button><button class="go" id="b-go">Go!</button></div>
+        <div class="row">${this.level.fix ? '<button class="soft" id="b-again">Start again</button>' : '<button class="soft" id="b-undo">Undo</button><button class="soft" id="b-clear">Clear</button>'}<button class="go" id="b-go">Go!</button></div>
       </div>`;
     const $ = id => ctx.ui.querySelector('#' + id);
     this.el = { panel: $('b-panel'), tell: $('b-tell'), plan: $('b-plan'), go: $('b-go') };
     ctx.ui.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => this.push(b.dataset.c); });
     if (this.level.loop) $('b-loop').onclick = () => this.again();
-    $('b-undo').onclick = () => this.edit(() => this.plan.pop());
-    $('b-clear').onclick = () => this.edit(() => { this.plan = []; });
+    if (this.level.fix) $('b-again').onclick = () => this.edit(() => { this.plan = this.broken(); this.sel = -1; });
+    else {
+      $('b-undo').onclick = () => this.edit(() => this.plan.pop());
+      $('b-clear').onclick = () => this.edit(() => { this.plan = []; });
+    }
     this.el.go.onclick = () => this.run();
-    this.el.plan.onclick = e => { const n = e.target.closest('[data-i]'); if (n) this.edit(() => this.plan.splice(+n.dataset.i, 1)); };
+    this.el.plan.onclick = e => { const n = e.target.closest('[data-i]'); if (n) this.edit(() => { if (this.level.fix) { this.sel = +n.dataset.i; this.tell('Now pick a new step.'); } else this.plan.splice(+n.dataset.i, 1); }); };
     this.load();
   }
   load() {
     this.ctx.progress(this.i, this.maps.length);
     if (this.i >= this.maps.length) return this.finish();
     const L = this.maps[this.i], m = this.m = parse(L.rows);
-    this.slots = L.slots || solve(m).length + 3; this.plan = []; this.bad = -1; this.running = false;
+    this.slots = L.bug ? L.bug.length : L.slots || solve(m).length + 3; this.plan = L.bug ? this.broken() : []; this.sel = -1; this.bad = -1; this.running = false;
     this.world?.removeFromParent();
     const g = this.world = new THREE.Group(); this.scene.add(g);
     this.at = (x, y) => new THREE.Vector3((x - (m.w - 1) / 2) * 1.5, 0, (y - (m.h - 1) / 2) * 1.5);
@@ -133,6 +144,7 @@ export class Robo {
     this.bot = makeRobot(); g.add(this.bot); this.home();
     this.tell(L.tell); this.draw(); this.layout();
   }
+  broken() { return [...this.maps[this.i].bug].map(c => ({ c, n: 1 })); }
   tell(text) { this.el.tell.textContent = text; speak(text); }
   home() {
     const [x, y] = this.m.start; this.s = { x, y, d: 0 }; this.got = [];
@@ -140,7 +152,14 @@ export class Robo {
     Object.values(this.gemMesh).forEach(d => { d.visible = true; });
   }
   edit(f) { if (this.running) return; f(); this.bad = -1; sfx.tap(); this.draw(); }
-  push(c) { if (!this.running && this.plan.length < this.slots) this.edit(() => this.plan.push({ c, n: 1 })); }
+  push(c) {
+    if (this.level.fix) {
+      if (this.running) return;
+      if (this.sel < 0) return this.tell('First tap the step you want to change.');
+      return this.edit(() => { this.plan[this.sel] = { c, n: 1 }; this.sel = -1; this.tell('Good. Now press Go!'); });
+    }
+    if (!this.running && this.plan.length < this.slots) this.edit(() => this.plan.push({ c, n: 1 }));
+  }
   // Repeat makes the last block run one more time: x2, x3 ... x5, then back to once
   again() {
     if (this.running) return;
@@ -151,17 +170,17 @@ export class Robo {
   }
   draw(now = -1) {
     this.el.plan.innerHTML = Array.from({ length: this.slots }, (_, i) => this.plan[i]
-      ? `<button data-i="${i}" class="${i === now ? 'now' : i === this.bad ? 'bad' : ''}" aria-label="Step ${i + 1}: ${NAME[this.plan[i].c]}${this.plan[i].n > 1 ? `, ${this.plan[i].n} times` : ''}. Tap to remove">${svg(this.plan[i].c)}${this.plan[i].n > 1 ? `<b>${i === now ? this.rep + 1 : '×' + this.plan[i].n}</b>` : ''}</button>` : '<span></span>').join('');
+      ? `<button data-i="${i}" class="${i === now ? 'now' : i === this.sel ? 'sel' : i === this.bad ? 'bad' : ''}" aria-label="Step ${i + 1}: ${NAME[this.plan[i].c]}${this.plan[i].n > 1 ? `, ${this.plan[i].n} times` : ''}. Tap to ${this.level.fix ? 'change' : 'remove'}">${svg(this.plan[i].c)}${this.plan[i].n > 1 ? `<b>${i === now ? this.rep + 1 : '×' + this.plan[i].n}</b>` : ''}</button>` : '<span></span>').join('');
     this.el.go.disabled = this.running || !this.plan.length;
   }
   key(e) {
     const c = { ArrowUp: 'F', ArrowLeft: 'L', ArrowRight: 'R', j: 'J', J: 'J' }[e.key];
     if (c) { e.preventDefault(); this.push(c); }
     if (e.key === 'x' && this.level.loop) this.again();
-    if (e.key === 'Backspace') this.edit(() => this.plan.pop());
+    if (e.key === 'Backspace' && !this.level.fix) this.edit(() => this.plan.pop());
     if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') this.run();
   }
-  run() { if (this.running || !this.plan.length) return; this.home(); this.running = true; this.bad = -1; this.pc = -1; this.rep = 0; this.next(); }
+  run() { if (this.running || !this.plan.length) return; this.reset = 0; this.sel = -1; this.home(); this.running = true; this.bad = -1; this.pc = -1; this.rep = 0; this.next(); }
   next() {
     if (this.pc >= 0 && this.rep + 1 < this.plan[this.pc].n) this.rep++; else { this.pc++; this.rep = 0; }
     if (this.pc >= this.plan.length) {
@@ -171,7 +190,12 @@ export class Robo {
     const c = this.plan[this.pc].c, n = step(this.m, this.s, c), from = this.bot.position.clone(), r = this.bot.rotation.y;
     this.move = { t: 0, c, n, from, to: this.at(n.x, n.y), r, r2: c === 'L' ? r + Math.PI / 2 : c === 'R' ? r - Math.PI / 2 : r, len: c === 'J' ? 0.6 : 0.42 };
   }
-  fail(i, why, falling = false) { this.falling = falling; this.mistakes++; sfx.wrong(); this.bad = i; this.running = false; this.move = null; this.tell(why); this.reset = 0.9; this.draw(); }
+  fail(i, why, falling = false) {
+    // Watching the broken plan go wrong is part of the puzzle, so it costs nothing
+    const first = this.level.fix && this.plan.map(p => p.c).join('') === this.maps[this.i].bug;
+    if (this.level.fix) why = falling ? 'Splash! Which step was wrong? Tap it.' : why.includes('bump') ? 'Bump! Which step was wrong? Tap it.' : 'Not there yet. Which step is wrong? Tap it.';
+    this.falling = falling; if (!first) this.mistakes++; sfx.wrong(); this.bad = i; this.running = false; this.move = null; this.tell(why); this.reset = 0.9; this.draw();
+  }
   arrive() {
     const { n } = this.move; this.move = null;
     if (!n.ok) return this.fail(this.pc, n.rock ? `Step ${this.pc + 1}: bump! Tap the red step to change it.` : `Step ${this.pc + 1}: splash! Tap the red step to change it.`, !n.rock);
@@ -215,7 +239,7 @@ export class Robo {
   layout() { this.inset = this.ctx.panelInset(this.el.panel); }
   finish() {
     const isNew = addAnimal(this.level.friend), name = `Robo-${this.level.pet}`;
-    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: isNew ? [this.level.friend] : [], tricky: [], skill: this.level.loop ? 'Coding: using a loop, so one block does the same job many times.' : 'Coding: planning steps in order, then finding and fixing the wrong one.',
+    this.ctx.done({ mistakes: this.mistakes, coins: this.coins, found: isNew ? [this.level.friend] : [], tricky: [], skill: this.level.fix ? 'Coding: debugging. Watch what happens, find the one wrong step, and fix it.' : this.level.loop ? 'Coding: using a loop, so one block does the same job many times.' : 'Coding: planning steps in order, then finding and fixing the wrong one.',
       line: isNew ? `You saved the ${name}! It lives in your valley now.` : `You saved the ${name} again.` });
   }
   dispose() {}
