@@ -2,6 +2,7 @@
 import { THREE, box, makeScene, makeAnimal, walkPose, makeRobot, makeTree, makePalm, makeCrystal, makeSkyscraper, makeCloud, shadow, frame, Burst } from './voxel.js';
 import { addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
+import { tr, localize } from './lang.js';
 
 // S start  G pup  # path  * gem  R rock (jump it)  . gap
 // B red button opens = red bridge   C blue button opens - blue bridge
@@ -173,7 +174,7 @@ export class Robo {
     this.tell(L.tell); this.draw(); this.layout();
   }
   broken() { return [...this.maps[this.i].bug].map(c => ({ c, n: 1 })); }
-  tell(text) { this.el.tell.textContent = text; speak(text); }
+  tell(text) { this.el.tell.textContent = tr(text); speak(text); }
   home() {
     const [x, y] = this.m.start; this.s = { x, y, d: 0, on: '' }; this.got = [];
     this.bot.position.copy(this.at(x, y)); this.bot.rotation.set(0, Math.PI, 0); this.bot.visible = true;
@@ -199,6 +200,7 @@ export class Robo {
   draw(now = -1) {
     this.el.plan.innerHTML = Array.from({ length: this.slots }, (_, i) => this.plan[i]
       ? `<button data-i="${i}" class="${i === now ? 'now' : i === this.sel ? 'sel' : i === this.bad ? 'bad' : ''}" aria-label="Step ${i + 1}: ${NAME[this.plan[i].c]}${this.plan[i].n > 1 ? `, ${this.plan[i].n} times` : ''}. Tap to ${this.level.fix ? 'change' : 'remove'}">${svg(this.plan[i].c)}${this.plan[i].n > 1 ? `<b>${i === now ? this.rep + 1 : '×' + this.plan[i].n}</b>` : ''}</button>` : '<span></span>').join('') + (this.level.cycle ? `<em aria-label="The plan plays again and again">${LOOP}</em>` : '');
+    localize(this.el.plan);
     this.el.go.disabled = this.running || !this.plan.length;
   }
   key(e) {

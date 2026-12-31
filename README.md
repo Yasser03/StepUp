@@ -76,5 +76,7 @@ Three 3D brain games in `static/games`, built with Three.js (vendored, no build 
 | Robo Rescue | `js/robot.js` | Planning and debugging |
 | Blueprint Builder | `js/builder.js` | Spatial thinking |
 
+The games are in English by default, with a button for Arabic text and voice. All Arabic lives in `static/games/js/lang.js`, keyed by the English text; `blockValley.missing` in the console lists anything untranslated.
+
 Each game has five levels listed in its `LEVELS` array, with all 5 levels ready, pitched at ages 5 to 6. A level opens as soon as it has
 content (`rounds` and `ask`, `maps`, or `plans`). Parents set the daily play time from the Parents button.

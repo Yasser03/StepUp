@@ -1,4 +1,5 @@
 import { store } from './store.js';
+import { tr, arabic } from './lang.js';
 
 let ctx;
 function note(freq, at = 0, len = 0.14, type = 'triangle', vol = 0.13, slide = 0) {
@@ -28,11 +29,18 @@ export const sfx = {
 };
 
 // Reads instructions aloud for children who are still learning to read
-export function speak(text) {
+const WORDS = { en: { '−': 'take away', '+': 'plus', '=': 'is', '×': 'times' }, ar: { '−': 'ناقص', '+': 'زائد', '=': 'يساوي', '×': 'ضرب' } };
+const voices = () => { try { return speechSynthesis.getVoices(); } catch { return []; } };
+const arabicVoice = () => voices().find(v => /^ar\b/i.test(v.lang.replace('_', '-')));
+// True only when the device lists its voices and none of them is Arabic
+export const noArabicVoice = () => voices().length > 0 && !arabicVoice();
+export function speak(...parts) {
   try {
     speechSynthesis.cancel();
-    if (!store.sound) return;
-    const u = new SpeechSynthesisUtterance(text.replace(/−/g, 'take away').replace(/\+/g, 'plus').replace(/=/g, 'is').replace(/[●○✕]/g, ''));
-    u.lang = 'en-GB'; u.rate = 0.9; speechSynthesis.speak(u);
+    const ar = arabic(), text = parts.map(tr).join(' ').replace(/[−+=×]/g, c => WORDS[ar ? 'ar' : 'en'][c]).replace(/[●○✕«»\u2066\u2069]/g, '');
+    if (!store.sound || !text.trim() || (ar && noArabicVoice())) return;       // an English voice cannot read Arabic
+    const u = new SpeechSynthesisUtterance(text), v = ar && arabicVoice();
+    u.lang = v ? v.lang : ar ? 'ar-SA' : 'en-GB'; if (v) u.voice = v;
+    u.rate = ar ? 0.85 : 0.9; speechSynthesis.speak(u);
   } catch { /* no voices on this device */ }
 }

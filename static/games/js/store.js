@@ -9,6 +9,7 @@ const defaults = () => ({
   owned: [],                        // "animal:hat" pairs already bought
   stars: {},                        // "game:level" -> best stars
   sound: true,
+  lang: 'en',                       // 'en' or 'ar'
   limit: 15,                        // minutes of play a day
   day: { date: '', ms: 0, bonus: 0 },
   log: { answers: 0, right: 0, tricky: {} },

@@ -7,7 +7,7 @@
   <title>Block Valley</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&family=Baloo+Bhaijaan+2:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='games/games.css') }}">
 </head>
 <body>
@@ -21,6 +21,7 @@
         <button class="chip" id="open-animals">Animals <b id="n-animals"></b></button>
         <button class="chip" id="open-parents">Parents</button>
         <button class="chip" id="sound" aria-pressed="true">Sound on</button>
+        <button class="chip" id="lang" lang="ar" data-raw>العربية</button>
       </nav>
     </header>
     <div class="deck">
@@ -30,7 +31,7 @@
     </div>
   </main>
 
-  <section id="play" hidden>
+  <section id="play" dir="ltr" hidden>
     <div class="bar">
       <button id="leave">Leave</button>
       <div id="dots" role="img"></div>

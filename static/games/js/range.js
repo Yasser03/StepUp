@@ -2,6 +2,7 @@
 import { THREE, box, makeScene, makeAnimal, walkPose, makeTree, makeCactus, makePine, makeSnowman, makeSnow, makeJungleTree, makePalm, makeEggs, makeRock, makeFlower, makeCloud, brickTexture, makeTag, Burst, ANIMALS, RARITY, animalInfo } from './voxel.js';
 import { store, recordAnswer, addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
+import { tr } from './lang.js';
 
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[rnd(0, a.length - 1)];
@@ -130,7 +131,7 @@ export class Range {
 
   buildUI() {
     this.ctx.ui.innerHTML = `
-      <div class="ask" aria-live="polite"><small>Catch the animal with the answer</small><b id="r-q"></b><i id="r-tip"></i></div>
+      <div class="ask" aria-live="polite"><small>Catch the animal with the answer</small><b id="r-q" dir="auto"></b><i id="r-tip" dir="auto"></i></div>
       <div class="ring" id="r-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38"/><path d="M50 2v18M50 80v18M2 50h18M80 50h18"/><circle class="dot" cx="50" cy="50" r="3"/></svg></div>
       <div class="zoom"><button id="r-in" aria-label="Zoom in">+</button><input id="r-zoom" type="range" min="1" max="3" step="0.1" value="1" aria-label="Zoom"><button id="r-out" aria-label="Zoom out">−</button></div>
       <button class="fire" id="r-fire"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="8"/><path d="M24 1v11M24 36v11M1 24h11M36 24h11"/></svg>CATCH</button>`;
@@ -150,8 +151,8 @@ export class Range {
     this.animals = [];
     const tier = L.rounds[this.round];
     this.q = L.ask[tier](); this.tries = 0; this.busy = false;
-    this.el.q.textContent = this.q.ask || `${this.q.text} = ?`; this.el.tip.textContent = this.round ? '' : 'Drag to look around. Tap an animal to aim.';
-    speak(`${this.round ? '' : 'Catch the animal with the answer. '}${this.q.aloud || `What is ${this.q.text}?`}`);
+    this.el.q.textContent = tr(this.q.ask || `${this.q.text} = ?`); this.el.tip.textContent = this.round ? '' : tr('Drag to look around. Tap an animal to aim.');
+    speak(this.round ? '' : 'Catch the animal with the answer.', this.q.aloud || `What is ${this.q.text}?`);
     const wild = ANIMALS.filter(a => !a.from && (a.zone ?? this.zone) === this.zone);
     const fresh = wild.filter(a => a.rarity === tier && !this.found.includes(a.id));
     const newOnes = fresh.filter(a => !store.animals.includes(a.id));
@@ -229,12 +230,12 @@ export class Range {
       bub.position.copy(a.g.position); bub.position.y = 1.3; this.scene.add(bub);
       this.burst.pop(this.centre(a), 34, 6);
       a.tag.visible = false; a.out = true; this.floats.push({ a, bub, t: 0 });
-      this.el.q.textContent = this.full(q);
+      this.el.q.textContent = tr(this.full(q));
     } else {
       sfx.wrong(); this.mistakes++; this.tries++; this.combo = 0;
       a.out = true; a.run = 0;
       a.tag.free(); a.tag = makeTag('✕ ' + a.n, '#ffb3ab', '#8c1d12', 0.75 + a.d * 0.036); this.scene.add(a.tag);
-      this.el.tip.textContent = q.tip;
+      this.el.tip.textContent = tr(q.tip);
       if (!this.tricky.includes(this.full(q))) this.tricky.push(this.full(q));
       this.ctx.say(`Not ${a.n}. Try again!`, '', q.say);
     }

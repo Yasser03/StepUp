@@ -2,6 +2,7 @@
 import { THREE, box, makeScene, makeAnimal, makeTree, makeTreehouse, makeLighthouse, makeCastle, makeRocket, makeRock, makePalm, makeCloud, makeTag, brickTexture, frame, Burst } from './voxel.js';
 import { addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
+import { tr } from './lang.js';
 
 // Each plan is one answer: rows go back to front, numbers are tower heights.
 // Any build with the same views is right. `views` lists the pictures shown (front and side if left out); `exact` also asks for the same number of blocks.
@@ -108,12 +109,12 @@ export class Builder {
   px(x) { return (x - (this.w - 1) / 2) * 1.32; }
   sign(text, a, dx = 0) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const x = cv.getContext('2d');
-    x.font = '700 96px Fredoka, "Arial Rounded MT Bold", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#1d2a5b'; x.fillText(text, 256, 68);
+    x.font = '700 96px Fredoka, "Baloo Bhaijaan 2", "Arial Rounded MT Bold", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#1d2a5b'; x.fillText(tr(text), 256, 68);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
     const p = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.75).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true })), g = new THREE.Group();
     p.position.set(dx, -0.2, 2.65); g.add(p); g.rotation.y = a; this.scene.add(g);
   }
-  tell(text) { this.el.tell.textContent = text; speak(text); }
+  tell(text) { this.el.tell.textContent = tr(text); speak(text); }
   blank() { const half = this.plans[this.i].half; return half ? half.map(r => [...r, '', '']) : [0, 1, 2].map(() => ['', '', '']); }
   empty() { return this.blank().map(r => r.map(t => t.length)); }
   load() {
@@ -172,7 +173,7 @@ export class Builder {
     if (on) { this.mine = { grid: this.grid, paint: this.paint }; this.paint = this.plans[this.i].tower.map(r => [...r]); this.grid = this.paint.map(r => r.map(t => t.length)); }
     else { Object.assign(this, this.mine); this.burst.pop(new THREE.Vector3(0, 2, 0), 30, 6); }
     for (const id of ['.paints', '#p-mode', '#p-clear', '#p-peek']) $(id).hidden = on;
-    $('#p-check').textContent = on ? 'Ready!' : 'Check'; this.aim = { yaw: 0.55, pitch: 0.62 }; this.draw(); this.layout();
+    $('#p-check').textContent = tr(on ? 'Ready!' : 'Check'); this.aim = { yaw: 0.55, pitch: 0.62 }; this.draw(); this.layout();
   }
   // Plus, minus or cross floats over every tower that does not match yet
   checkTowers() {
