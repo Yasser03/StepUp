@@ -1,9 +1,10 @@
-// English: letter sounds, first words and short sentences, in short rounds of ten.
+// English: letter sounds, first words and short sentences in rounds of ten, and short stories with six questions.
 // A device voice cannot say single sounds ("b" comes out as "bee"), so it only ever says whole words.
 // Single sounds come from a parent's own recordings (lettersounds.js), when there are any.
 import { localize } from '../games/js/lang.js';
 import { speakMix } from '../games/js/sound.js';
 import { SENTENCES } from './sentences.js';
+import { STORIES } from './stories.js';
 
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const shuffle = a => {
@@ -81,6 +82,7 @@ export const ENGLISH = {
     }),
   },
   sentences: SENTENCES,
+  stories: STORIES,
 };
 
 const SIZE = 10;
@@ -91,13 +93,19 @@ const $ = id => document.getElementById(id);
 export function createEnglish(app) {
   let round = null;
 
-  const ask = () => {
+  // `auto` is a new screen; otherwise he asked to hear it
+  const ask = auto => {
     const q = round?.q;
-    if (q && !$('en-play').hidden) app.say(null, 0, q.ask, ...(q.word || q.hint ? [{ en: q.word || q.hint }] : []));
+    if (!q || $('en-play').hidden) return;
+    // He reads the story himself first. A tap reads the line to him
+    if (q.page) { if (auto !== true) app.say(null, 0, { en: q.page }); else app.say(null, 0, ...(round.opened ? [] : ['Read the story.', 'Then tap Next.'])); round.opened = true; }
+    else if (q.story) app.say(null, 0, { en: q.question });
+    else app.say(null, 0, q.ask, ...(q.word || q.hint ? [{ en: q.word || q.hint }] : []));
   };
 
   function start(subject, level) {
-    round = { subject, level, n: 0, right: 0, recent: [], begun: Date.now(), q: null };
+    const L = ENGLISH[subject][level];
+    round = { subject, level, size: L.size || SIZE, steps: L.steps?.(), n: 0, right: 0, recent: [], begun: Date.now(), q: null };
     $('en-subject').textContent = app.name(subject);
     $('en-subject').style.color = app.color(subject);
     $('en-level').textContent = `Level ${level}`;
@@ -106,22 +114,25 @@ export function createEnglish(app) {
   }
 
   function next() {
-    const make = ENGLISH[round.subject][round.level].make;
-    let q = make();
-    for (let i = 0; i < 40 && round.recent.includes(q.key); i++) q = make();       // no quick repeats
+    const { make } = ENGLISH[round.subject][round.level];
+    let q = round.steps ? round.steps.shift() : make();
+    for (let i = 0; i < 40 && make && round.recent.includes(q.key); i++) q = make();       // no quick repeats
     round.recent = [...round.recent, q.key].slice(-4);
     Object.assign(round, { q, slips: 0, filled: 0, waiting: false });
-    $('en-progress').textContent = `${round.n + 1} / ${SIZE}`;
-    $('en-fill').style.width = `${round.n * SIZE}%`;
-    $('en-ask').textContent = q.ask;
+    $('en-progress').textContent = `${round.n + 1} / ${round.size}`;
+    $('en-fill').style.width = `${round.n / round.size * 100}%`;
     $('en-note').textContent = '';
+    $('en-turn').hidden = !q.page;
+    if (q.page || q.story) { drawStory(q); localize($('english')); ask(true); return; }
+    $('en-ask').textContent = q.ask;
     const pic = $('en-pic');
     if (q.picture) pic.replaceChildren(q.scene(q.picture)); else pic.textContent = q.pic || q.big || q.read;
     pic.className = `en-pic${q.big ? ' en-big' : ''}${q.read ? ' en-read' : ''}`;
     drawWord(q.parts ? q.parts.map(() => null) : q.line || q.gap || (q.after && []));      // [] keeps the space, so the buttons never jump
     const box = $('en-choices');
     const scenes = q.scene && !q.picture;
-    $('en-word').classList.toggle('en-line', Boolean(q.picture));
+    $('en-progress').hidden = false;
+    $('en-word').className = `en-word${q.picture ? ' en-line' : ''}`;
     box.className = `en-choices${q.pictures ? ' en-pictures' : ''}${scenes ? ' en-scenes' : ''}${q.picture && q.parts ? ' en-tiles' : q.picture ? ' en-short' : ''}`;
     box.replaceChildren(...q.choices.map((c, i) => {
       const b = document.createElement('button');
@@ -133,8 +144,35 @@ export function createEnglish(app) {
       return b;
     }));
     localize($('english'));
-    ask();
+    ask(true);
   }
+
+  // One line of the story with its picture, or the whole text with a question about it
+  function drawStory(q) {
+    const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+    const pic = $('en-pic'), word = $('en-word'), box = $('en-choices');
+    $('en-progress').hidden = Boolean(q.page);
+    if (q.page) {
+      $('en-ask').textContent = 'Read the story.';
+      pic.className = 'en-pic en-page';
+      pic.replaceChildren(el('small', '', `${q.title}  ${q.at}/${q.of}`), el('span', 'en-art', q.pic), el('b', '', q.page));
+      word.hidden = true; box.replaceChildren();
+      return;
+    }
+    $('en-ask').textContent = q.guess ? 'What do you think?' : 'Look back and find the answer.';
+    pic.className = 'en-pic en-story';
+    pic.replaceChildren(...q.story.map(line => { const b = el('button', '', line); b.onclick = e => { e.stopPropagation(); app.say(null, 0, { en: line }); }; return b; }));
+    word.hidden = false; word.className = 'en-word en-question'; word.replaceChildren(el('span', '', q.question));
+    const list = q.choices.length > 2 && !Object.values(q.pics).some(Boolean);
+    box.className = `en-choices ${list ? 'en-list' : 'en-answers'}`;
+    box.replaceChildren(...q.choices.map(c => {
+      const b = el('button', 'en-choice', '');
+      if (q.pics[c]) b.append(el('span', 'en-face', q.pics[c]));
+      b.append(el('span', '', c)); b.dataset.c = c; b.onclick = () => choose(b, c);
+      return b;
+    }));
+  }
+  const point = () => { const q = round.q; if (q.story) $('en-pic').children[q.from - 1].classList.add('en-here'); };
 
   // The word being built or completed: a null part shows as a gap
   function drawWord(parts, full) {
@@ -159,6 +197,7 @@ export function createEnglish(app) {
     }
     if (c !== q.right) { button.disabled = true; return slip(button, c); }
     button.classList.add('en-right');
+    point();
     if (q.after) drawWord(q.after, q.after.indexOf(q.right));
     const open = q.gap || q.line;
     if (open) drawWord(open.map((t, i) => t ?? q.right + (q.line && i === open.length - 1 ? '.' : '')), open.indexOf(null));
@@ -168,6 +207,7 @@ export function createEnglish(app) {
   // c is the letter, or the word, that was tapped
   function slip(button, c) {
     round.slips++;
+    point();
     app.sound.playIncorrect();
     button.classList.remove('en-wrong'); void button.offsetWidth; button.classList.add('en-wrong');
     $('en-note').textContent = 'Try again.'; $('en-note').className = 'en-note en-oops';
@@ -186,32 +226,34 @@ export function createEnglish(app) {
     app.say(q.parts && !q.hint ? q.parts.at(-1) : q.right, 300, ...spoken(q.word || q.tell || q.read));
     app.record(subject, level, first);
     round.n++;
-    app.then(q.read || q.parts || q.after || q.line ? 1400 : 1000, () => {
+    app.then(q.read || q.parts || q.after || q.line || q.story ? 1400 : 1000, () => {
       if (round !== mine || !app.showing()) return;
-      if (round.n < SIZE) next(); else finish();
+      if (round.n < round.size) next(); else finish();
     });
   }
 
   function finish() {
-    const { subject, level, right, begun } = round;
+    const { subject, level, size, right, begun } = round;
     round.q = null;
     $('en-play').hidden = true; $('en-done').hidden = false;
-    const stars = right >= 9 ? 3 : right >= 6 ? 2 : 1;
+    const stars = right >= size - 1 ? 3 : right >= size * 0.6 ? 2 : 1;
     $('en-stars').replaceChildren(...[0, 1, 2].map(i => {
       const s = document.createElement('span');
       s.className = `result-star${i < stars ? ' filled' : ''}`; s.textContent = '★';
       return s;
     }));
     $('en-stars').setAttribute('aria-label', `${stars} of 3 stars`);
-    $('en-score').textContent = `${right} of ${SIZE} right first time.`;
+    $('en-score').textContent = `${right} of ${size} right first time.`;
     $('en-next').hidden = level >= 10;
     $('en-next').onclick = () => app.go(`#english/${subject}/${level + 1}`);
     $('en-again').onclick = () => start(subject, level);
     $('en-levels').onclick = () => app.go(`#levels/${subject}`);
-    app.finish({ subject, level, correct: right, total: SIZE, time: Math.round((Date.now() - begun) / 1000) });
+    app.finish({ subject, level, correct: right, total: size, time: Math.round((Date.now() - begun) / 1000) });
     localize($('english'));
     speakMix('Well done!');
   }
+
+  $('en-turn').onclick = () => { if (round?.q?.page) { app.sound.playClick(); next(); } };
 
   return { start, ask, stop: () => { round = null; } };
 }

@@ -1501,7 +1501,7 @@ h1, h2, h3, h4 {
 .rec-private { margin-top: 0.9rem; font-size: 0.9rem; text-align: center; color: #4d585d; }
 
 /* ===== Short sentences ===== */
-.subject-card[data-subject="sentences"] { border-inline-start-color: #a8510a; grid-column: 1 / -1; }
+.subject-card[data-subject="sentences"] { border-inline-start-color: #a8510a; }
 .subject-card[data-subject="sentences"] .card-progress-fill, .subject-card[data-subject="sentences"]::after { background: #a8510a; }
 .en-read { text-wrap: balance; line-height: 1.35; }
 .scene { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-size: 3rem; line-height: 1.1; }
@@ -1518,5 +1518,23 @@ h1, h2, h3, h4 {
 .en-short .en-choice { font-size: 1.75rem; }
 .en-tiles { flex-wrap: wrap; }
 .en-tiles .en-choice { flex: 0 1 30%; min-height: 68px; font-size: 1.6rem; }
-@media (min-width: 769px) { .subject-card[data-subject="sentences"] { grid-column: auto; } }
 @media (max-width: 340px) { .en-short .en-choice, .en-tiles .en-choice { font-size: 1.4rem; } .scene-many { font-size: 1.5rem; } }
+
+/* ===== Short stories ===== */
+.subject-card[data-subject="stories"] { border-inline-start-color: #3f51b5; }
+.subject-card[data-subject="stories"] .card-progress-fill, .subject-card[data-subject="stories"]::after { background: #3f51b5; }
+.en-page, .en-story { padding: 0.9rem 0.8rem; border-radius: 20px; background: var(--bg-card); box-shadow: var(--shadow); color: #1d2a5b; font-family: 'Andika', 'Nunito', sans-serif; }
+.en-page { min-height: 270px; align-content: center; gap: 0.6rem; }
+.en-page small { font-size: 1rem; color: #5a6079; white-space: pre; }
+.en-page .en-art { font-size: 4.2rem; line-height: 1.25; }
+.en-page b { min-height: 2.7em; display: grid; place-items: center; font-size: 1.9rem; line-height: 1.35; text-wrap: balance; }
+.en-turn { justify-content: center; min-width: 190px; min-height: 60px; font-size: 1.35rem; }
+.en-story { min-height: 0; place-items: stretch; padding: 0.4rem 0.5rem; }
+.en-story button { border: 0; border-radius: 10px; padding: 0.12rem 0.5rem; background: none; color: inherit; font: 700 1.14rem/1.45 'Andika', 'Nunito', sans-serif; text-align: left; cursor: pointer; }
+.en-story button:focus-visible, .en-turn:focus-visible { outline: 3px solid #1d2a5b; }
+.en-story .en-here { background: #ffe9a8; }
+.en-question { min-height: 0; margin: 0.2rem 0 0.7rem; font-size: 1.45rem; line-height: 1.3; text-wrap: balance; }
+.en-answers .en-choice { display: grid; place-content: center; justify-items: center; font-size: 1.15rem; line-height: 1.25; }
+.en-face { font-size: 2.5rem; line-height: 1.2; }
+.en-list { flex-direction: column; gap: 0.5rem; }
+.en-list .en-choice { flex: none; min-height: 54px; font-size: 1.2rem; }

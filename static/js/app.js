@@ -75,6 +75,7 @@ const SUBJECT_COLORS = {
   letters:        '#c2377f',
   words:          '#0b7f86',
   sentences:      '#a8510a',
+  stories:        '#3f51b5',
 };
 
 const MATHS = Object.keys(LEVELS);
@@ -82,7 +83,7 @@ const ALL_LEVELS = { ...LEVELS, ...ENGLISH };
 const SUBJECTS = Object.keys(ALL_LEVELS);
 const NAMES = {
   addition: 'Addition', subtraction: 'Subtraction', multiplication: 'Multiplication', division: 'Division',
-  letters: 'Letter Sounds', words: 'First Words', sentences: 'Short Sentences',
+  letters: 'Letter Sounds', words: 'First Words', sentences: 'Short Sentences', stories: 'Short Stories',
 };
 const mathsStates = () => MATHS.map(s => State.subject(s));
 
@@ -410,7 +411,8 @@ const Achievements = {
 function isLevelMastered(subject, level) {
   const ls = State.subject(subject).levelStats[level];
   if (!ls) return false;
-  return ls.total >= 10 && (ls.correct / ls.total) >= 0.9;
+  const size = ENGLISH[subject]?.[level]?.size;      // stories have shorter rounds: one slip is fine
+  return size ? ls.total >= size && ls.correct / ls.total >= 0.8 : ls.total >= 10 && (ls.correct / ls.total) >= 0.9;
 }
 
 function checkAutoAdvance(subject) {
