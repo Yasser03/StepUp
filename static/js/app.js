@@ -2,6 +2,7 @@
 import { tr, arabic, localize, useLanguage, toggleLanguage, missing } from '../games/js/lang.js';
 import './arabic.js';
 import { ENGLISH, createEnglish } from './english.js';
+import { say, stop as stopSound, busy, openRecorder, closeRecorder, wireRecorder } from './lettersounds.js';
 import { speak, hush, speaking, noArabicVoice } from '../games/js/sound.js';
 import { store, setSound } from '../games/js/store.js';
 
@@ -204,7 +205,7 @@ const Voice = {
   // Go on after ms, but let a spoken answer finish first
   then(ms, next) {
     const latest = Date.now() + ms + 5000;
-    const go = () => (speaking() && Date.now() < latest ? setTimeout(go, 150) : next());
+    const go = () => ((speaking() || busy()) && Date.now() < latest ? setTimeout(go, 150) : next());
     setTimeout(go, ms);
   },
   showButtons() {
@@ -428,6 +429,7 @@ const Router = {
   handleRoute() {
     hush();
     English.stop();
+    closeRecorder();
     const hash = window.location.hash || '#home';
     const parts = hash.slice(1).split('/');
     const page = parts[0] || 'home';
@@ -439,6 +441,7 @@ const Router = {
     if (page === 'practice')     initPractice(parts[1], parseInt(parts[2]));
     if (page === 'worksheet')    initWorksheet(parts[1], parseInt(parts[2]));
     if (page === 'english')      initEnglish(parts[1], parseInt(parts[2]));
+    if (page === 'record')       openRecorder();
     if (page === 'results')      initResults();
     if (page === 'dashboard')    initDashboard();
     if (page === 'achievements') initAchievements();
@@ -495,6 +498,7 @@ function initLevels(subject) {
   if (descEl) descEl.textContent = `Choose a level to practice`;
 
   document.querySelector('.mode-toggle').hidden = Boolean(ENGLISH[subject]);
+  document.getElementById('record-link').hidden = subject !== 'letters';
 
   const grid = document.getElementById('level-grid');
   if (!grid) return;
@@ -756,6 +760,7 @@ function finishWorksheet() {
 // ===== English =====
 const English = createEnglish({
   sound: Sound,
+  say,
   name: s => NAMES[s],
   color: s => SUBJECT_COLORS[s],
   go: hash => Router.navigate(hash),
@@ -1134,9 +1139,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.sound-toggle').forEach(b => b.addEventListener('click', () => {
     setSound(!store.sound);
     Voice.showButtons();
-    if (store.sound) Voice.ask(); else hush();
+    if (store.sound) Voice.ask(); else { stopSound(); hush(); }
   }));
-  window.addEventListener('pagehide', hush);
+  wireRecorder();
+  window.addEventListener('pagehide', () => { hush(); closeRecorder(); });
   Voice.showButtons();
   showLanguage();
   window.sullam = { missing };   // lists any text without Arabic, handy in the console

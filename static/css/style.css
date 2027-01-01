@@ -1474,3 +1474,28 @@ h1, h2, h3, h4 {
   .card-title { font-size: 1.08rem; }
   .card-level, .card-accuracy { display: block; }
 }
+
+/* ===== Recording the letter sounds ===== */
+.record-link { display: block; padding: 1rem 1.1rem; border: 2px dashed #c2377f; border-radius: var(--radius); background: var(--bg-card); color: #1d2a5b; text-decoration: none; line-height: 1.5; }
+.record-link b { display: block; color: #a82a6b; }
+.record-link:focus-visible, .rec-start:focus-visible, .rec-grid button:focus-visible, .rec-sum input:focus-visible { outline: 4px solid #1d2a5b; outline-offset: 2px; }
+#rec-gate, #rec-main { max-width: 480px; margin: 1rem auto 0; }
+.rec-card { padding: 1.1rem; border-radius: var(--radius); background: var(--bg-card); box-shadow: var(--shadow); text-align: center; }
+.rec-sum { display: flex; justify-content: center; align-items: center; gap: 0.6rem; margin: 1rem 0; font: 600 1.8rem/1.3 'Fredoka', sans-serif; }
+.rec-sum input { width: 5rem; height: 3.2rem; border: 3px solid var(--primary-light); border-radius: 14px; text-align: center; font: inherit; }
+.rec-count { margin-bottom: 0.6rem; font-weight: 800; text-align: center; }
+.rec-letter { color: #1d2a5b; font: 700 5rem/1.2 'Andika', sans-serif; }
+.rec-word { font-size: 1.3rem; font-weight: 700; }
+.rec-start { min-width: 190px; min-height: 64px; margin-top: 0.9rem; padding: 0 1.5rem; border: 0; border-radius: 32px; background: #c8322b; color: #fff; font: 700 1.25rem/1.2 'Nunito', 'Baloo Bhaijaan 2', sans-serif; cursor: pointer; }
+.rec-start.on { background: #1d2a5b; animation: recPulse 1s ease-in-out infinite; }
+@keyframes recPulse { 50% { box-shadow: 0 0 0 10px rgba(200, 50, 43, 0.25); } }
+@media (prefers-reduced-motion: reduce) { .rec-start.on { animation: none; } }
+.rec-note { min-height: 1.7rem; margin: 0.6rem 0; font-weight: 800; }
+.rec-note.bad { color: #b83a32; } .rec-note.good { color: #0b7a50; } .rec-note.go { color: #c8322b; font-size: 1.25rem; }
+.rec-row { display: flex; justify-content: center; gap: 0.7rem; margin-top: 0.7rem; }
+.rec-row .btn:disabled { opacity: 0.45; cursor: default; }
+.rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 0.4rem; margin-top: 1rem; }
+.rec-grid button { min-height: 44px; border: 2px solid #d9d6f5; border-radius: 12px; background: var(--bg-card); color: #1d2a5b; font: 700 1.2rem/1 'Andika', sans-serif; cursor: pointer; }
+.rec-grid .done { background: #d6f7e6; border-color: #12a06b; }
+.rec-grid .now { box-shadow: 0 0 0 3px #1d2a5b; }
+.rec-private { margin-top: 0.9rem; font-size: 0.9rem; text-align: center; color: #4d585d; }

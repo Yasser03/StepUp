@@ -1,7 +1,8 @@
 // English: letter sounds and first words, in short rounds of ten.
 // A device voice cannot say single sounds ("b" comes out as "bee"), so it only ever says whole words.
+// Single sounds come from a parent's own recordings (lettersounds.js), when there are any.
 import { localize } from '../games/js/lang.js';
-import { speakMix, hush } from '../games/js/sound.js';
+import { speakMix } from '../games/js/sound.js';
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => {
@@ -12,7 +13,7 @@ const shuffle = a => {
 const list = t => t.trim().split(/\s+/).map(p => { const [word, pic] = p.split(':'); return { word: word.replace('_', '-'), pic }; });
 
 // Words that start with each letter's first taught sound
-const STARTS = Object.fromEntries(Object.entries({
+export const STARTS = Object.fromEntries(Object.entries({
   s: 'sun:☀️ sock:🧦 snake:🐍 spoon:🥄 star:⭐', a: 'apple:🍎 ant:🐜 avocado:🥑', t: 'tiger:🐯 tomato:🍅 taxi:🚕 tent:⛺ ten:🔟', p: 'pig:🐷 pizza:🍕 pear:🍐 panda:🐼 penguin:🐧 pen:🖊️',
   i: 'insect:🐜 ink:🖋️ ill:🤒', n: 'nose:👃 nut:🥜 nine:9️⃣ net:🥅 night:🌃', m: 'monkey:🐵 moon:🌙 mouse:🐭 milk:🥛 mushroom:🍄 map:🗺️', d: 'dog:🐶 duck:🦆 door:🚪 dolphin:🐬 dinosaur:🦕',
   g: 'goat:🐐 grapes:🍇 guitar:🎸 gorilla:🦍 gift:🎁', o: 'octopus:🐙 orange:🍊 ox:🐂', c: 'cat:🐱 car:🚗 cow:🐮 cake:🍰 camel:🐫 carrot:🥕', k: 'key:🔑 king:🤴 kiwi:🥝 koala:🐨',
@@ -89,7 +90,7 @@ export function createEnglish(app) {
 
   const ask = () => {
     const q = round?.q;
-    if (q && !$('en-play').hidden) speakMix(q.ask, ...(q.word ? [{ en: q.word }] : []));
+    if (q && !$('en-play').hidden) app.say(null, 0, q.ask, ...(q.word ? [{ en: q.word }] : []));
   };
 
   function start(subject, level) {
@@ -142,27 +143,28 @@ export function createEnglish(app) {
     if (round.waiting || button.disabled) return;
     const q = round.q;
     if (q.build) {
-      if (c !== q.word[round.filled]) return slip(button);
+      if (c !== q.word[round.filled]) return slip(button, c);
       button.disabled = true; button.classList.add('en-used');
       round.filled++;
       drawWord([...q.word].map((l, i) => (i < round.filled ? l : null)));
-      if (round.filled < q.word.length) return app.sound.playClick();
+      if (round.filled < q.word.length) { app.sound.playClick(); return app.say(c, 0); }
       return solved();
     }
-    if (c !== q.right) { button.disabled = true; return slip(button); }
+    if (c !== q.right) { button.disabled = true; return slip(button, c); }
     button.classList.add('en-right');
     if (q.after) drawWord(q.after, q.after.indexOf(q.right));
     if (q.gap) drawWord(q.gap.map(t => t ?? q.right), q.gap.indexOf(null));
     solved();
   }
 
-  function slip(button) {
+  // c is the letter, or the word, that was tapped
+  function slip(button, c) {
     round.slips++;
     app.sound.playIncorrect();
     button.classList.remove('en-wrong'); void button.offsetWidth; button.classList.add('en-wrong');
     $('en-note').textContent = 'Try again.'; $('en-note').className = 'en-note en-oops';
     localize($('en-note'));
-    speakMix('Try again.', ...(round.q.word ? [{ en: round.q.word }] : []));
+    app.say(c, 250, 'Try again.', ...(round.q.word ? [{ en: round.q.word }] : []));
   }
 
   function solved() {
@@ -170,11 +172,10 @@ export function createEnglish(app) {
     round.waiting = true;
     const first = round.slips === 0;
     if (first) round.right++;
-    hush();
     app.sound.playCorrect();
     $('en-note').textContent = 'Correct!'; $('en-note').className = 'en-note en-yes';
     localize($('en-note'));
-    if (q.word || q.read) speakMix({ en: q.word || q.read });
+    app.say(q.build ? q.word.at(-1) : q.right, 300, ...(q.word || q.read ? [{ en: q.word || q.read }] : []));
     app.record(subject, level, first);
     round.n++;
     app.then(q.read || q.build || q.after ? 1400 : 1000, () => {

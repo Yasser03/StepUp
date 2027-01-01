@@ -17,7 +17,7 @@ Sullam (سُلّم, Arabic for "ladder") helps children climb in maths one small
 
 ## English
 
-`static/js/english.js` holds two subjects of 10 levels, played in rounds of ten: **Letter Sounds** (first, last and middle sounds, capitals) and **First Words** (short-vowel words, building, sh/ch/th, quick words, reading and matching). The device voice only ever says whole words, because it cannot say single letter sounds. English words stay in English when the app is in Arabic.
+`static/js/english.js` holds two subjects of 10 levels, played in rounds of ten: **Letter Sounds** (first, last and middle sounds, capitals) and **First Words** (short-vowel words, building, sh/ch/th, quick words, reading and matching). The device voice only ever says whole words, because it cannot say single letter sounds. Parents can record those on the `#record` page (`static/js/lettersounds.js`); the recordings stay in the browser's IndexedDB. English words stay in English when the app is in Arabic.
 
 ## How it teaches
 

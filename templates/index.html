@@ -104,6 +104,7 @@
         <button class="mode-btn" data-mode="worksheet">Worksheet</button>
       </div>
       <div id="level-grid" class="level-grid"></div>
+      <a id="record-link" class="record-link" href="#record" hidden><b>For parents</b> <span>Record the letter sounds in your own voice</span></a>
     </section>
 
     <!-- Practice -->
@@ -222,6 +223,32 @@
           <button id="en-again" class="btn btn-secondary">Play again</button>
           <button id="en-levels" class="btn btn-secondary">Back to Levels</button>
         </div>
+      </div>
+    </section>
+
+    <!-- Recording the letter sounds -->
+    <section id="record" class="section hidden">
+      <button class="btn btn-back" onclick="location.hash='#levels/letters'">← Back</button>
+      <h2>Record the letter sounds</h2>
+      <form id="rec-gate" class="rec-card">
+        <p>This page is for grown-ups. Please answer the sum.</p>
+        <label class="rec-sum" dir="ltr"><span id="rec-sum"></span> <input id="rec-answer" type="number" inputmode="numeric" autocomplete="off" aria-label="Answer" required></label>
+        <button class="btn btn-primary">Open</button>
+        <p id="rec-wrong" class="rec-note bad" aria-live="polite"></p>
+      </form>
+      <div id="rec-main" hidden>
+        <p id="rec-count" class="rec-count"></p>
+        <div class="rec-card">
+          <div id="rec-letter" class="rec-letter" dir="ltr" lang="en" data-raw></div>
+          <p id="rec-word" class="rec-word" dir="ltr" lang="en" data-raw></p>
+          <p id="rec-tip"></p>
+          <button id="rec-start" class="rec-start">Record</button>
+          <p id="rec-note" class="rec-note" aria-live="polite"></p>
+          <div class="rec-row"><button id="rec-play" class="voice-btn">Listen</button><button id="rec-delete" class="voice-btn">Delete</button></div>
+          <div class="rec-row"><button id="rec-prev" class="btn btn-secondary">Previous</button><button id="rec-next" class="btn btn-primary">Next</button></div>
+        </div>
+        <div id="rec-grid" class="rec-grid" dir="ltr" lang="en" data-raw></div>
+        <p class="rec-private">Your recordings stay on this device. They are never sent anywhere.</p>
       </div>
     </section>
 
