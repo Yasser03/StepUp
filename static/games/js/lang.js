@@ -32,7 +32,7 @@ const AR = {
   'First Steps': 'الخطوات الأولى', 'Loop Lagoon': 'بحيرة التكرار', 'Gem Mine': 'منجم الجواهر', 'Button Bridge': 'جسر الأزرار', 'Robot City': 'مدينة الروبوتات',
   'Garden Wall': 'سور الحديقة', Treehouse: 'بيت الشجرة', Lighthouse: 'المنارة', 'Castle Gate': 'بوابة القلعة', 'Space Tower': 'برج الفضاء',
   // Animals
-  Chicken: 'دجاجة', Pig: 'خنزير', Rabbit: 'أرنب', Sheep: 'خروف', Fox: 'ثعلب', Cow: 'بقرة', Panda: 'باندا', Deer: 'غزال', Owl: 'بومة', Penguin: 'بطريق', Lion: 'أسد', Dragon: 'تنين',
+  Chicken: 'دجاجة', Duck: 'بطة', Rabbit: 'أرنب', Sheep: 'خروف', Fox: 'ثعلب', Cow: 'بقرة', Panda: 'باندا', Deer: 'غزال', Owl: 'بومة', Penguin: 'بطريق', Lion: 'أسد', Dragon: 'تنين',
   Tortoise: 'سلحفاة', Camel: 'جمل', Meerkat: 'سرقاط', Phoenix: 'عنقاء', Seal: 'فقمة', 'Polar bear': 'دب قطبي', Husky: 'كلب هاسكي', Yeti: 'رجل الثلج',
   'Tree frog': 'ضفدع الشجر', Crocodile: 'تمساح', Tiger: 'نمر', 'Golden gorilla': 'غوريلا ذهبية', Triceratops: 'ترايسيراتوبس', Stegosaurus: 'ستيغوسورس', Pterodactyl: 'تيروداكتيل', 'T. rex': 'تي ركس',
   'Robo-pup': 'جرو آلي', 'Robo-kitten': 'قطة آلية', 'Robo-dino': 'ديناصور آلي', 'Robo-bunny': 'أرنب آلي', 'Robo-dragon': 'تنين آلي',

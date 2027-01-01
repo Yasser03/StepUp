@@ -90,8 +90,13 @@ const snout = (H, w, h, d, y, z, c, nose) => {
 const MODELS = {
   chicken: () => bird({ body: [0.62, 0.6, 0.75], c: 0xffffff, belly: 0xfff3d6, wing: 0xf1e7d2, feet: 0xffa21f, beak: 0xffa21f, head: [0.42, 0.45, 0.4], eye: 0.07,
     face: (H, w, h) => { box(H, 0.12, 0.2, 0.3, 0, h / 2 + 0.08, 0, 0xf0392b); box(H, 0.12, 0.15, 0.08, 0, -h * 0.5, 0.24, 0xf0392b); } }),
-  pig: () => quad({ body: [0.85, 0.68, 1.15], leg: 0.3, c: 0xff9fbd, hoof: 0xc96586, head: [0.7, 0.6, 0.5],
-    more: (g, H, m) => { snout(H, 0.36, 0.24, 0.12, -0.1, m.hd / 2, 0xff7fa6, 0xb84a70); ears(H, 0.25, 0.33, 0.18, 0.16, 0xff7fa6); box(g, 0.1, 0.1, 0.2, 0, m.lh + 0.5, -m.l / 2 - 0.1, 0xff7fa6); } }),
+  duck: () => {
+    const g = bird({ body: [0.66, 0.56, 0.84], c: 0xb9a58c, belly: 0x8a5a3a, wing: 0x8f7d68, feet: 0xff8a1f, beak: 0xffc21f, head: [0.48, 0.48, 0.48], hc: 0x1f9d55,
+      face: (H, w, h, d) => { box(H, 0.3, 0.08, 0.3, 0, -0.1, d / 2 + 0.13, 0xffc21f); box(H, w + 0.03, 0.08, d + 0.03, 0, -h / 2 + 0.04, 0, 0xffffff); } });
+    for (const s of [-1, 1]) box(g, 0.05, 0.12, 0.26, s * 0.42, 0.46, -0.12, 0x2f6bff);
+    const t = box(g, 0.3, 0.14, 0.3, 0, 0.62, -0.5, 0xffffff); t.rotation.x = 0.5;
+    return g;
+  },
   rabbit: () => quad({ body: [0.55, 0.5, 0.75], leg: 0.22, c: 0xe9dccb, belly: 0xffffff, head: [0.5, 0.45, 0.42], up: 0.1,
     more: (g, H, m) => { ears(H, 0.13, 0.5, 0.14, 0.6, 0xe9dccb, 0xffa9bd); box(H, 0.1, 0.07, 0.04, 0, -0.06, m.hd / 2 + 0.02, 0xff7f9f); box(g, 0.24, 0.24, 0.2, 0, m.lh + 0.35, -m.l / 2 - 0.08, 0xffffff); } }),
   sheep: () => quad({ body: [0.95, 0.8, 1.15], leg: 0.34, c: 0xfaf6ee, legC: 0x3f3a44, head: [0.5, 0.52, 0.45], hc: 0x3f3a44,
@@ -229,7 +234,7 @@ const MODELS = {
 };
 
 export const ANIMALS = [
-  { id: 'chicken', name: 'Chicken', rarity: 0 }, { id: 'pig', name: 'Pig', rarity: 0 },
+  { id: 'chicken', name: 'Chicken', rarity: 0 }, { id: 'duck', name: 'Duck', rarity: 0 },
   { id: 'rabbit', name: 'Rabbit', rarity: 0 }, { id: 'sheep', name: 'Sheep', rarity: 0 },
   { id: 'fox', name: 'Fox', rarity: 1 }, { id: 'cow', name: 'Cow', rarity: 1 }, { id: 'panda', name: 'Panda', rarity: 1 },
   { id: 'deer', name: 'Deer', rarity: 2 }, { id: 'owl', name: 'Owl', rarity: 2 }, { id: 'penguin', name: 'Penguin', rarity: 2 },

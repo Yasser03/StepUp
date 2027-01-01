@@ -16,23 +16,23 @@ const list = t => t.trim().split(/\s+/).map(p => { const [word, pic] = p.split('
 
 // Words that start with each letter's first taught sound
 export const STARTS = Object.fromEntries(Object.entries({
-  s: 'sun:☀️ sock:🧦 snake:🐍 spoon:🥄 star:⭐', a: 'apple:🍎 ant:🐜 avocado:🥑', t: 'tiger:🐯 tomato:🍅 taxi:🚕 tent:⛺ ten:🔟', p: 'pig:🐷 pizza:🍕 pear:🍐 panda:🐼 penguin:🐧 pen:🖊️',
+  s: 'sun:☀️ sock:🧦 snake:🐍 spoon:🥄 star:⭐', a: 'apple:🍎 ant:🐜 avocado:🥑', t: 'tiger:🐯 tomato:🍅 taxi:🚕 tent:⛺ ten:🔟', p: 'pen:🖊️ pizza:🍕 pear:🍐 panda:🐼 penguin:🐧',
   i: 'insect:🐜 ink:🖋️ ill:🤒', n: 'nose:👃 nut:🥜 nine:9️⃣ net:🥅 night:🌃', m: 'monkey:🐵 moon:🌙 mouse:🐭 milk:🥛 mushroom:🍄 map:🗺️', d: 'dog:🐶 duck:🦆 door:🚪 dolphin:🐬 dinosaur:🦕',
   g: 'goat:🐐 grapes:🍇 guitar:🎸 gorilla:🦍 gift:🎁', o: 'octopus:🐙 orange:🍊 ox:🐂', c: 'cat:🐱 car:🚗 cow:🐮 cake:🍰 camel:🐫 carrot:🥕', k: 'key:🔑 king:🤴 kiwi:🥝 koala:🐨',
   e: 'egg:🥚 elephant:🐘 envelope:✉️ elf:🧝', u: 'umbrella:☂️ up:⬆️ uncle:👨', r: 'rabbit:🐰 rocket:🚀 ring:💍 rainbow:🌈 robot:🤖 rose:🌹',
   h: 'hat:🎩 house:🏠 horse:🐴 hand:✋ heart:❤️ hen:🐔', b: 'ball:⚽ bear:🐻 banana:🍌 bus:🚌 bee:🐝 book:📖 bed:🛏️', f: 'fish:🐟 fox:🦊 frog:🐸 foot:🦶 fire:🔥', l: 'lion:🦁 lemon:🍋 leaf:🍃 leg:🦵 lollipop:🍭',
   j: 'jeans:👖 jigsaw:🧩 jacket:🧥', v: 'van:🚐 violin:🎻 volcano:🌋', w: 'watch:⌚ whale:🐳 web:🕸️ wolf:🐺 watermelon:🍉', y: 'yellow:💛 yacht:⛵ yes:👍', z: 'zebra:🦓 zero:0️⃣', q: 'queen:👸 question:❓ quiet:🤫',
 }).map(([k, v]) => [k, list(v)]));
-const ENDS = list('cat:🐱 hat:🎩 nut:🥜 dog:🐶 pig:🐷 bug:🐛 sun:☀️ pen:🖊️ bin:🗑️ bed:🛏️ hand:✋ map:🗺️ cup:☕ lamp:💡 fox:🦊 box:📦 six:6️⃣ bus:🚌 web:🕸️ crab:🦀 drum:🥁 leaf:🍃');
+const ENDS = list('cat:🐱 hat:🎩 nut:🥜 dog:🐶 bag:👜 bug:🐛 sun:☀️ pen:🖊️ bin:🗑️ bed:🛏️ hand:✋ map:🗺️ cup:☕ lamp:💡 fox:🦊 box:📦 six:6️⃣ bus:🚌 web:🕸️ crab:🦀 drum:🥁 leaf:🍃');
 const WORDS = {
-  a: list('cat:🐱 hat:🎩 bat:🦇 map:🗺️ bag:👜 van:🚐 ant:🐜 man:👨 rat:🐀'), i: list('pig:🐷 six:6️⃣ bin:🗑️ lips:👄 win:🏆 kid:🧒 zip:🤐'),
+  a: list('cat:🐱 hat:🎩 bat:🦇 map:🗺️ bag:👜 van:🚐 ant:🐜 man:👨 rat:🐀'), i: list('pin:📌 six:6️⃣ bin:🗑️ lips:👄 win:🏆 kid:🧒 zip:🤐'),
   o: list('dog:🐶 fox:🦊 box:📦 pot:🍲 ox:🐂 frog:🐸'), u: list('sun:☀️ bus:🚌 cup:☕ nut:🥜 bug:🐛 hug:🤗 run:🏃 up:⬆️'), e: list('bed:🛏️ hen:🐔 pen:🖊️ leg:🦵 net:🥅 web:🕸️ ten:🔟 red:🔴'),
 };
 const ALL = Object.values(WORDS).flat();
 export const SHORT = ALL.filter(w => w.word.length === 3 && w.word !== 'ant');                 // consonant, vowel, consonant
 const PAIRS = list('ship:🚢 shop:🏪 shell:🐚 sheep:🐑 fish:🐟 chick:🐤 chips:🍟 cherry:🍒 cheese:🧀 teeth:🦷 bath:🛁 three:3️⃣ thumb:👍');
 export const QUICK = 'the I go no to he she we me is my you was are said'.split(' ');
-const ANIMALS = list('cat:🐱 dog:🐶 pig:🐷 hen:🐔 fox:🦊 bug:🐛 bat:🦇 rat:🐀 frog:🐸');
+const ANIMALS = list('cat:🐱 dog:🐶 duck:🦆 hen:🐔 fox:🦊 bug:🐛 bat:🦇 rat:🐀 frog:🐸');
 
 // Letters that sound alike are never offered together
 const ALIKE = ['ck', 'cq', 'kq', 'sz', 'sx', 'gj', 'gk', 'gc', 'td', 'pb', 'fv', 'mn', 'ie'];
@@ -68,7 +68,7 @@ export const ENGLISH = {
     10: L('Middle sound', () => { const w = pick(SHORT), right = w.word[1]; return { ...w, key: w.word, ask: 'Which letter is in the middle?', gap: [w.word[0], null, w.word[2]], right, choices: letters(right, [...'aeiou']) }; }),
   },
   words: {
-    1: L('cat, hat', findWord(WORDS.a), true), 2: L('pig, bin', findWord(WORDS.i), true), 3: L('dog, fox', findWord(WORDS.o), true), 4: L('sun, bus', findWord(WORDS.u), true), 5: L('bed, hen', findWord(WORDS.e), true),
+    1: L('cat, hat', findWord(WORDS.a), true), 2: L('six, bin', findWord(WORDS.i), true), 3: L('dog, fox', findWord(WORDS.o), true), 4: L('sun, bus', findWord(WORDS.u), true), 5: L('bed, hen', findWord(WORDS.e), true),
     6: L('All mixed', findWord(ALL)),
     7: L('Build words', () => {
       const w = pick(SHORT), extra = pick([...'satpinmdgoeurhbfl'].filter(l => !w.word.includes(l)));

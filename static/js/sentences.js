@@ -4,13 +4,13 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 const table = t => Object.fromEntries(t.trim().split(/\s+/).map(p => p.split(':')));
 
-const PICS = table('cat:🐈 dog:🐕 pig:🐖 rat:🐀 frog:🐸 hen:🐔 fox:🦊 bug:🐛 bed:🛏️ bus:🚌 box:📦 van:🚐 drum:🥁 tree:🌳 bin:🗑️ bag:👜 sun:☀️ hat:🎩 cup:☕ fish:🐟 car:🚗 ball:⚽ egg:🥚 key:🔑');
+const PICS = table('cat:🐈 dog:🐕 duck:🦆 rat:🐀 frog:🐸 hen:🐔 fox:🦊 bug:🐛 bed:🛏️ bus:🚌 box:📦 van:🚐 drum:🥁 tree:🌳 bin:🗑️ bag:👜 sun:☀️ hat:🎩 cup:☕ fish:🐟 car:🚗 ball:⚽ egg:🥚 key:🔑');
 const FEEL = table('sad:😢 hot:🥵 cold:🥶 ill:🤒 happy:😀 angry:😡');
 const CAN = table('run:🏃 swim:🏊 sing:🎤 read:📖 sleep:😴 cook:🍳 dance:💃 hug:🤗');
-const ANIMALS = ['cat', 'dog', 'pig', 'rat', 'frog', 'hen', 'fox'];
+const ANIMALS = ['cat', 'dog', 'duck', 'rat', 'frog', 'hen', 'fox'];
 const NUMBERS = ['one', 'two', 'three', 'four', 'five'];
 const YES = ['A fish can swim.', 'A dog can run.', 'The sun is hot.', 'A frog can jump.', 'A bus is big.', 'A bug is small.', 'A hen has two legs.', 'A cat has a tail.', 'You can sleep in a bed.', 'You can sit on a chair.', 'An egg can crack.', 'You can kick a ball.'];
-const NO = ['A pig can fly.', 'A cat can drive a van.', 'The sun is cold.', 'A fish has legs.', 'A dog has ten legs.', 'You can sit on the sun.', 'You can eat a box.', 'A bed can run.', 'A hen can read.', 'A rat is as big as a bus.', 'You can sleep in a cup.', 'A frog can cook an egg.'];
+const NO = ['A dog can fly.', 'A cat can drive a van.', 'The sun is cold.', 'A fish has legs.', 'A dog has ten legs.', 'You can sit on the sun.', 'You can eat a box.', 'A bed can run.', 'A hen can read.', 'A rat is as big as a bus.', 'You can sleep in a cup.', 'A frog can cook an egg.'];
 
 const others = (list, ...not) => shuffle(list.filter(x => !not.includes(x)));
 const a = w => (/^[aeiou]/.test(w) ? 'an' : 'a');
@@ -35,7 +35,7 @@ export const SENTENCES = {
   3: L('I can run', () => { const all = Object.keys(CAN), w = pick(all); return read(`I can ${w}.`, w, others(all, w).slice(0, 2)); }, true),
   4: L('Big and small', () => { const w = pick(ANIMALS), size = pick(['big', 'small']), no = size === 'big' ? 'small' : 'big'; return read(`The ${w} is ${size}.`, `${size} ${w}`, [`${no} ${w}`, `${no} ${pick(others(ANIMALS, w))}`]); }),
   5: L('How many?', () => {
-    const list = ['cat', 'dog', 'pig', 'rat', 'frog', 'hen', 'bug'], w = pick(list), n = pick(NUMBERS);
+    const list = ['cat', 'dog', 'duck', 'rat', 'frog', 'hen', 'bug'], w = pick(list), n = pick(NUMBERS);
     return read(`I see ${n} ${w}${n === 'one' ? '' : 's'}.`, `${n} ${w}`, [`${pick(others(NUMBERS, n))} ${w}`, `${n} ${pick(others(list, w))}`]);
   }),
   6: L('On and under', placed(['on', 'under'], BIG)),

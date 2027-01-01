@@ -34,7 +34,7 @@ const spell = () => {
   };
 };
 // The first word of each family has the picture
-export const RHYMES = ['cat:🐱 hat bat rat mat', 'dog:🐶 log fog frog', 'hen:🐔 pen ten men', 'pig:🐷 dig big wig', 'bug:🐛 hug mug rug', 'sun:☀️ run fun bun', 'bed:🛏️ red fed shed', 'bin:🗑️ pin fin win', 'map:🗺️ cap tap nap', 'pot:🍲 hot dot cot', 'net:🥅 wet jet pet']
+export const RHYMES = ['cat:🐱 hat bat rat mat', 'dog:🐶 log fog frog', 'hen:🐔 pen ten men', 'zip:🤐 lip dip sip', 'bug:🐛 hug mug rug', 'sun:☀️ run fun bun', 'bed:🛏️ red fed shed', 'bin:🗑️ pin fin win', 'map:🗺️ cap tap nap', 'pot:🍲 hot dot cot', 'net:🥅 wet jet pet']
   .map(f => { const [head, ...rest] = f.split(' '), [word, pic] = head.split(':'); return { word, pic, rest }; });
 const rhyme = () => {
   const next = pile(RHYMES);
@@ -55,7 +55,7 @@ const listen = () => {
     return { pic: '👂', key: right, right, choices: shuffle(k ? t : [right, ...shuffle(QUICK.filter(w => w !== right)).slice(0, 2)]), show: [null], after: [right], prompt: [{ en: right }], praise: [{ en: right }], hint: right };
   });
 };
-export const LINES = ['The cat is on the bed:🐱🛏️', 'I can see a dog:🐶', 'The pig is in the van:🐷🚐', 'We like the sun:☀️', 'The frog can hop:🐸', 'I like my red bus:🚌', 'The hen is in the box:🐔📦', 'We can see a fox:🦊', 'The bug is on my leg:🐛🦵', 'I can run to the bus:🏃🚌']
+export const LINES = ['The cat is on the bed:🐱🛏️', 'I can see a dog:🐶', 'The duck is in the van:🦆🚐', 'We like the sun:☀️', 'The frog can hop:🐸', 'I like my red bus:🚌', 'The hen is in the box:🐔📦', 'We can see a fox:🦊', 'The bug is on my leg:🐛🦵', 'I can run to the bus:🏃🚌']
   .map(l => { const [text, pic] = l.split(':'); return { text, pic, words: text.split(' ') }; });
 const STARTERS = ['The', 'I', 'We', 'My', 'You'], REST = [...new Set(LINES.flatMap(l => l.words.slice(1)))];
 const sentence = () => {

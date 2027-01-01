@@ -4,7 +4,7 @@ const WORK_KEY = 'sullam_state';   // the worksheets' save
 
 const defaults = () => ({
   coins: 0,
-  animals: ['chicken', 'pig'],      // two friends live in the valley from the start
+  animals: ['chicken', 'duck'],      // two friends live in the valley from the start
   hats: {},                         // animal id -> hat id being worn
   owned: [],                        // "animal:hat" pairs already bought
   stars: {},                        // "game:level" -> best stars
@@ -20,9 +20,20 @@ const localDate = () => {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
 };
 
+// The duck took the place of an earlier animal: it moves into older valleys and keeps the hats
+const OLD = 'pig';
+function swap(s) {
+  if (!s.animals.includes(OLD)) return s;
+  s.animals = [...new Set(s.animals.map(a => (a === OLD ? 'duck' : a)))];
+  s.owned = s.owned.map(o => (o.startsWith(`${OLD}:`) ? `duck:${o.split(':')[1]}` : o));
+  if (s.hats[OLD]) s.hats.duck = s.hats[OLD];
+  delete s.hats[OLD]; delete s.words.tricky[OLD];
+  return s;
+}
+
 function load() {
   const base = defaults();
-  try { return { ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return base; }
+  try { return swap({ ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}') }); } catch { return base; }
 }
 
 export const store = load();
