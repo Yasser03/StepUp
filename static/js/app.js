@@ -259,7 +259,14 @@ const Toast = {
 
 // ===== Problem Generation =====
 const Problems = {
-  generate(subject, level) {
+  // `recent` holds the last sums asked, so the same one never comes straight back
+  next(subject, level, recent) {
+    let p = this.make(subject, level);
+    for (let i = 0; i < 40 && recent.includes(p.display); i++) p = this.make(subject, level);
+    recent.push(p.display); if (recent.length > 2) recent.shift();
+    return p;
+  },
+  make(subject, level) {
     const def = LEVELS[subject][level];
     if (!def) return null;
     const [minA, maxA, minB, maxB] = def.range;
@@ -310,7 +317,8 @@ const Problems = {
   },
 
   generateWorksheet(subject, level, count) {
-    return Array.from({ length: count }, () => this.generate(subject, level));
+    const recent = [];
+    return Array.from({ length: count }, () => this.next(subject, level, recent));
   },
 };
 
@@ -538,7 +546,7 @@ let _practice = { subject: null, level: null, problem: null, answer: '', session
 
 function initPractice(subject, level) {
   if (!subject || !LEVELS[subject] || !LEVELS[subject][level]) { Router.navigate('#home'); return; }
-  _practice = { subject, level, problem: null, answer: '', sessionCorrect: 0, sessionTotal: 0, sessionStreak: 0, waiting: false };
+  _practice = { subject, level, problem: null, answer: '', sessionCorrect: 0, sessionTotal: 0, sessionStreak: 0, waiting: false, recent: [] };
 
   const subEl = document.getElementById('practice-subject');
   const lvlEl = document.getElementById('practice-level');
@@ -552,7 +560,7 @@ function initPractice(subject, level) {
 function nextPracticeProblem() {
   _practice.answer = '';
   _practice.waiting = false;
-  _practice.problem = Problems.generate(_practice.subject, _practice.level);
+  _practice.problem = Problems.next(_practice.subject, _practice.level, _practice.recent);
   renderPracticeProblem();
   clearFeedback('feedback');
   updateAnswerDisplay('answer-display', '');

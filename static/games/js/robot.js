@@ -1,5 +1,5 @@
 // Robo Rescue: plan the whole route first, then press Go and watch the robot follow it.
-import { THREE, box, makeScene, makeAnimal, walkPose, makeRobot, makeTree, makePalm, makeCrystal, makeSkyscraper, makeCloud, shadow, frame, Burst } from './voxel.js';
+import { THREE, box, makeScene, makeAnimal, walkPose, makeRobot, makeTree, makePalm, makeCrystal, makeSkyscraper, makeCloud, makeTag, shadow, frame, Burst } from './voxel.js';
 import { addAnimal } from './store.js';
 import { sfx, speak } from './sound.js';
 import { tr, localize } from './lang.js';
@@ -170,6 +170,8 @@ export class Robo {
       if (c === '*') { const d = new THREE.Mesh(new THREE.OctahedronGeometry(0.34), new THREE.MeshLambertMaterial({ color: 0xff3d8b, emissive: 0x7a0f3f })); d.position.set(p.x, 0.65, p.z); g.add(d); shadow(g, 0.3, p.x, p.z); this.gemMesh[k] = d; }
     }
     this.pup = makeAnimal(this.level.friend); this.pup.scale.setScalar(0.75); this.pup.position.copy(this.at(...m.goal)); this.pup.rotation.y = 0.4; g.add(this.pup);
+    this.help?.free(); this.help = makeTag(tr('Help me!'), '#ffffff', '#1d2a5b', 0.5, '700 70px Fredoka, "Baloo Bhaijaan 2", "Arial Rounded MT Bold", sans-serif');
+    this.help.position.copy(this.at(...m.goal)).setY(1.95); this.scene.add(this.help);
     this.bot = makeRobot(); g.add(this.bot); this.home();
     this.tell(L.tell); this.draw(); this.layout();
   }
@@ -240,7 +242,7 @@ export class Robo {
     if (d?.visible) { d.visible = false; this.got.push(k); sfx.gem(); this.burst.pop(d.position, 12, 3); }
     if (n.x === this.m.goal[0] && n.y === this.m.goal[1]) {
       if (this.got.length < this.m.gems.length) return this.fail(this.pc, 'You missed a gem. Get the gem first.');
-      sfx.right(); this.coins += 12; this.won = 1.5; this.burst.pop(this.pup.position, 40, 5); this.ctx.say(['Brilliant plan!', 'You did it!', 'Super thinking!'][this.i % 3], '#2f8f1f');
+      sfx.right(); this.coins += 12; this.won = 1.5; this.help.visible = false; this.burst.pop(this.pup.position, 40, 5); this.ctx.say(['Brilliant plan!', 'You did it!', 'Super thinking!'][this.i % 3], '#2f8f1f');
       return;
     }
     this.next();

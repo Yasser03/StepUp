@@ -9,13 +9,13 @@ import { tr } from './lang.js';
 // Levels are data.
 export const LEVELS = [
   { name: 'Garden Wall', friend: 'elephant', plans: [
-    { views: ['front'], grid: [[0, 0, 0], [0, 0, 0], [1, 2, 1]], tell: 'Tap the blue squares. Make it look like the picture.' },
+    { views: ['front'], grid: [[0, 0, 0], [0, 0, 0], [1, 2, 1]], tell: 'Tap a blue square to add a block. Tap it again to go higher. Copy the picture.' },
     { views: ['front'], grid: [[0, 0, 0], [0, 0, 0], [3, 1, 2]], tell: 'Now make this one. How tall is each tower?' },
     { grid: [[0, 0, 0], [0, 0, 0], [2, 1, 2]], tell: 'Two pictures now! Look from the front and the side.' },
     { grid: [[1, 0, 0], [1, 0, 0], [2, 1, 1]], tell: 'The big one! Match the front and the side.' },
   ] },
   // New idea: the bird's-eye view, a map of which squares have a tower
-  { name: 'Treehouse', friend: 'monkey', look: { sky: 0x86dcf2, fog: 0xa9e6dc, ground: ['#5fc23c', '#54b233'], blocks: [0xc88d4f, 0x34c759, 0xffd02b, 0xff8a1f], house: true }, plans: [
+  { name: 'Treehouse', friend: 'monkey', look: { sky: 0x86dcf2, fog: 0xa9e6dc, ground: ['#5fc23c', '#54b233'], blocks: [0xd9a066, 0xc0854a], house: true }, plans: [
     { views: ['top'], grid: [[1, 0, 0], [1, 0, 0], [1, 1, 1]], tell: 'A bird looks down from the sky. Put blocks where the bird sees them.' },
     { views: ['top'], grid: [[0, 1, 0], [1, 1, 1], [0, 1, 0]], tell: 'What shape does the bird see now? Build it.' },
     { views: ['front', 'top'], grid: [[0, 2, 0], [0, 0, 0], [1, 0, 3]], tell: 'Top shows where. Front shows how tall.' },
@@ -47,7 +47,7 @@ export const LEVELS = [
     { tower: [['', 'R', ''], ['R', 'WBW', 'R'], ['', 'R', '']], tell: 'The big one! Look for the pattern.' },
   ] },
 ];
-const GARDEN = { sky: 0xffb347, fog: 0xffc46b, ground: ['#86e02e', '#7ad326'], blocks: [0xff5a2b, 0xffd02b, 0x2f9bff, 0x34c759] };
+const GARDEN = { sky: 0xffb347, fog: 0xffc46b, ground: ['#86e02e', '#7ad326'], blocks: [0xff7a45, 0xff5a2b] };      // two shades of one colour: here only the height counts
 const PAINT = { R: ['Red', '#e8322a', 0xe8322a], W: ['White', '#ffffff', 0xffffff], B: ['Blue', '#2f7bff', 0x2f7bff] };
 const TINT = { ...PAINT, S: ['Stone', '#b9c4d6', 0xb9c4d6] };
 // The colours you see from the front: one word per column, bottom to top
@@ -140,7 +140,7 @@ export class Builder {
   }
   map(want, marks) { return want.map((f, i) => `<i class="${f ? 'f' : ''} ${marks ? (marks[i] ? 'no' : f ? 'ok' : '') : ''}">${marks?.[i] ? (marks[i] < 0 ? '+' : '✕') : ''}</i>`).join(''); }
   draw(fresh) {
-    const COLORS = this.look.blocks, tint = (x, y, z) => (this.level.colors ? TINT[this.paint[z][x][y]][2] : COLORS[(x + z * 2 + y) % 4]);
+    const COLORS = this.look.blocks, tint = (x, y, z) => (this.level.colors ? TINT[this.paint[z][x][y]][2] : COLORS[y % 2]);
     this.blocks.clear();
     this.grid.forEach((r, z) => r.forEach((h, x) => { for (let y = 0; y < h; y++) {
       const b = box(this.blocks, 1.18, 1.0, 1.18, this.px(x), 0.58 + y * 1.04, (z - 1) * 1.32, tint(x, y, z));

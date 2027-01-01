@@ -149,9 +149,11 @@ export class Range {
     if (this.round >= L.rounds.length) return this.finish();
     this.animals.forEach(a => { a.tag.free(); a.g.removeFromParent(); });
     this.animals = [];
-    const tier = L.rounds[this.round];
-    this.q = L.ask[tier](); this.tries = 0; this.busy = false;
-    this.el.q.textContent = tr(this.q.ask || `${this.q.text} = ?`); this.el.tip.textContent = this.round ? '' : tr('Drag to look around. Tap an animal to aim.');
+    const tier = L.rounds[this.round], last = this.q?.text;
+    do this.q = L.ask[tier](); while (this.q.text === last);      // never the same sum twice running
+    this.goal = { yaw: 0, pitch: -0.1 }; this.zoom = 1; this.el.zoom.value = 1;      // every round starts with all the animals in view
+    this.tries = 0; this.busy = false;
+    this.el.q.textContent = tr(this.q.ask || `${this.q.text} = ?`); this.el.tip.textContent = this.round ? '' : tr('Tap an animal to aim. Then press Catch.');
     speak(this.round ? '' : 'Catch the animal with the answer.', this.q.aloud || `What is ${this.q.text}?`);
     const wild = ANIMALS.filter(a => !a.from && (a.zone ?? this.zone) === this.zone);
     const fresh = wild.filter(a => a.rarity === tier && !this.found.includes(a.id));
@@ -163,14 +165,27 @@ export class Range {
     while (near.length < L.animals - 1) { const n = this.q.answer + rnd(3, 9) + near.length; if (!near.includes(n)) near.push(n); }
     const spots = shuffle([...Array(L.animals).keys()]);
     [star, ...others].forEach((info, i) => {
-      const ang = (spots[i] - (L.animals - 1) / 2) * 0.22 + (Math.random() - 0.5) * 0.03;
-      const d = Math.min(15 + Math.random() * 20, 9.5 / Math.abs(Math.tan(ang)));
+      const far = Math.random();
       const g = makeAnimal(info.id, store.hats[info.id]), n = i ? near[i - 1] : this.q.answer;
       g.scale.setScalar(1.35);
-      const a = { g, info, n, d, home: new THREE.Vector3(Math.tan(ang) * d, 0, 4 - d), t: Math.random() * 9, sp: 0.5 + Math.random() * 0.5, grow: -i * 0.07, out: false };
-      a.tag = makeTag(String(n), '#ffffff', '#1d2a5b', 0.75 + d * 0.036);
+      const a = { g, info, n, d: 20, spot: spots[i], far, home: new THREE.Vector3(), t: Math.random() * 9, sp: 0.5 + Math.random() * 0.5, grow: -i * 0.07, out: false };
+      this.place(a);
+      a.tag = makeTag(String(n), '#ffffff', '#1d2a5b', 0.75 + a.d * 0.036);
       a.tag.position.y = 0; this.scene.add(a.tag); this.scene.add(g); this.animals.push(a);
     });
+  }
+
+  // Half of what the camera sees, as tangents. Narrow screens get a wider view so that every animal fits
+  lens() {
+    const { w, h } = this.ctx.view, tall = h > w, t = Math.tan((tall ? 34 : 28) * Math.PI / 180);
+    return tall ? Math.min(Math.max(t, 0.36 * h / w), 0.9) : t;
+  }
+  // Spread the animals evenly across the screen
+  place(a) {
+    const { w, h } = this.ctx.view, n = this.level.animals, gap = Math.min(0.22, 2 * Math.atan(this.lens() * w / h * 0.76) / (n - 1));
+    const ang = (a.spot - (n - 1) / 2) * gap; this.roam = gap < 0.15 ? 0.25 : 0.5;
+    a.d = Math.min((gap < 0.15 ? 19 : 15) + a.far * (gap < 0.15 ? 9 : 20), 9.5 / Math.abs(Math.tan(ang) || 0.01));
+    a.home.set(Math.tan(ang) * a.d, 0, 4 - a.d);
   }
 
   centre(a) { return new THREE.Vector3(a.g.position.x, 1.2, a.g.position.z); }
@@ -248,7 +263,7 @@ export class Range {
       this.yaw += (this.goal.yaw - this.yaw) * k; this.pitch += (this.goal.pitch - this.pitch) * k;
       if (Math.abs(this.goal.yaw - this.yaw) + Math.abs(this.goal.pitch - this.pitch) < 0.002) this.goal = null;
     }
-    const base = v.h > v.w ? 68 : 56, want = 2 * Math.atan(Math.tan(base * Math.PI / 360) / this.zoom) * 180 / Math.PI;
+    const want = 2 * Math.atan(this.lens() / this.zoom) * 180 / Math.PI;
     this.cam.fov += (want - this.cam.fov) * Math.min(1, dt * 10);
     this.cam.aspect = v.w / v.h; this.cam.rotation.set(this.pitch, this.yaw, 0); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
 
@@ -262,7 +277,7 @@ export class Range {
         if (a.run > 2) { a.g.visible = false; a.tag.visible = false; }
       } else {
         const u = t * a.sp + a.t, dx = Math.cos(u) * 0.8;
-        a.g.position.set(a.home.x + Math.sin(u) * 0.5, 0, a.home.z + Math.sin(u * 0.7) * 0.5);
+        a.g.position.set(a.home.x + Math.sin(u) * this.roam, 0, a.home.z + Math.sin(u * 0.7) * 0.5);
         a.g.rotation.y = dx > 0 ? 0.7 : -0.7; walkPose(a.g, u * 1.2, 0.8);
       }
       a.tag.position.set(a.g.position.x, 2.75 + a.tag.scale.y / 2, a.g.position.z);
@@ -290,7 +305,7 @@ export class Range {
       line: `You caught ${this.found.length} animals${this.mistakes ? '' : ' without a single mistake'}.` });
   }
   full(q) { return q.full || `${q.text} = ${q.answer}`; }
-  layout() {}
+  layout() { this.animals.forEach(a => this.place(a)); }      // also when the phone is turned
   dispose() {}
   answerFor() { return this.animals.find(a => a.n === this.q.answer); }
 }
