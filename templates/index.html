@@ -8,7 +8,7 @@
   <script src="{{ url_for('static', filename='js/move.js') }}"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Baloo+Bhaijaan+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Andika:wght@400;700&family=Nunito:wght@400;600;700;800&family=Baloo+Bhaijaan+2:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -36,7 +36,7 @@
     <section id="home" class="section active">
       <div class="hero">
         <p class="hero-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6c5ce7"/><path d="M11 27 14 5M21 27 18 5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M12 21.5h8M12.7 16h6.6M13.4 10.5h5.2" stroke="#ffd02b" stroke-width="2.6" stroke-linecap="round"/></svg> <span>Sullam</span></p>
-        <h1>Master Maths, One Step at a Time</h1>
+        <h1>Maths and English, One Step at a Time</h1>
         <p class="hero-tagline">Build strong foundations with daily practice, small steps, and mastery before speed.</p>
       </div>
       <a class="games-banner" href="{{ url_for('games') }}">
@@ -44,6 +44,7 @@
         <span><strong>Block Valley</strong> Three brain games with sums, coding and building</span>
         <b>Play</b>
       </a>
+      <h2 class="group-title">Maths</h2>
       <div class="subject-grid">
         <button class="subject-card" data-subject="addition" aria-label="Practice addition">
           <span class="card-icon">🧮</span>
@@ -69,6 +70,23 @@
         <button class="subject-card" data-subject="division" aria-label="Practice division">
           <span class="card-icon">➗</span>
           <h3 class="card-title">Division</h3>
+          <span class="card-level">Level 1</span>
+          <span class="card-accuracy">Not started</span>
+          <div class="card-progress-bar"><div class="card-progress-fill"></div></div>
+        </button>
+      </div>
+      <h2 class="group-title">English</h2>
+      <div class="subject-grid">
+        <button class="subject-card" data-subject="letters" aria-label="Practice letter sounds">
+          <span class="card-icon" data-raw><b class="abc" dir="ltr">abc</b></span>
+          <h3 class="card-title">Letter Sounds</h3>
+          <span class="card-level">Level 1</span>
+          <span class="card-accuracy">Not started</span>
+          <div class="card-progress-bar"><div class="card-progress-fill"></div></div>
+        </button>
+        <button class="subject-card" data-subject="words" aria-label="Practice first words">
+          <span class="card-icon">📖</span>
+          <h3 class="card-title">First Words</h3>
           <span class="card-level">Level 1</span>
           <span class="card-accuracy">Not started</span>
           <div class="card-progress-bar"><div class="card-progress-fill"></div></div>
@@ -174,6 +192,35 @@
           <button class="ws-num-btn num-btn btn-backspace" data-key="backspace" aria-label="Backspace">⌫</button>
           <button class="ws-num-btn num-btn" data-key="0">0</button>
           <button class="ws-num-btn num-btn btn-submit" data-key="submit" aria-label="Submit answer">✓</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- English -->
+    <section id="english" class="section hidden">
+      <div class="top-row">
+        <button class="btn btn-back" onclick="history.back()">← Back</button>
+        <button class="voice-btn say-again">Say it again</button>
+        <button class="voice-btn sound-toggle" aria-pressed="true">Sound on</button>
+      </div>
+      <h2 class="en-title"><span id="en-subject"></span> — <span id="en-level"></span></h2>
+      <div id="en-play">
+        <div class="ws-progress-bar"><div id="en-fill" class="ws-progress-fill" style="width:0%"></div></div>
+        <span id="en-progress" class="ws-progress-label" dir="ltr">1 / 10</span>
+        <div id="en-pic" class="en-pic" dir="ltr" lang="en" data-raw></div>
+        <p id="en-ask" class="en-ask"></p>
+        <div id="en-word" class="en-word" dir="ltr" lang="en" data-raw aria-live="polite" hidden></div>
+        <div id="en-choices" class="en-choices" dir="ltr" lang="en" data-raw></div>
+        <p id="en-note" class="en-note" aria-live="assertive"></p>
+      </div>
+      <div id="en-done" class="results-area" hidden>
+        <h2>Well done!</h2>
+        <div id="en-stars" class="stars-display" role="img"></div>
+        <p id="en-score" class="en-ask"></p>
+        <div class="results-buttons">
+          <button id="en-next" class="btn btn-primary">Next level</button>
+          <button id="en-again" class="btn btn-secondary">Play again</button>
+          <button id="en-levels" class="btn btn-secondary">Back to Levels</button>
         </div>
       </div>
     </section>

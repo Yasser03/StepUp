@@ -1,6 +1,7 @@
 // ===== Sullam =====
 import { tr, arabic, localize, useLanguage, toggleLanguage, missing } from '../games/js/lang.js';
 import './arabic.js';
+import { ENGLISH, createEnglish } from './english.js';
 import { speak, hush, speaking, noArabicVoice } from '../games/js/sound.js';
 import { store, setSound } from '../games/js/store.js';
 
@@ -70,7 +71,18 @@ const SUBJECT_COLORS = {
   subtraction:    '#0984e3',
   multiplication: '#6c5ce7',
   division:       '#e17055',
+  letters:        '#c2377f',
+  words:          '#0b7f86',
 };
+
+const MATHS = Object.keys(LEVELS);
+const ALL_LEVELS = { ...LEVELS, ...ENGLISH };
+const SUBJECTS = Object.keys(ALL_LEVELS);
+const NAMES = {
+  addition: 'Addition', subtraction: 'Subtraction', multiplication: 'Multiplication', division: 'Division',
+  letters: 'Letter Sounds', words: 'First Words',
+};
+const mathsStates = () => MATHS.map(s => State.subject(s));
 
 // ===== Achievements =====
 const ACHIEVEMENT_DEFS = [
@@ -79,11 +91,11 @@ const ACHIEVEMENT_DEFS = [
   { id: 'worksheet_warrior', name: 'Worksheet Warrior', desc: 'Complete a worksheet',                     icon: '\uD83D\uDCDD' },
   { id: 'perfect_score',    name: 'Perfect Score',     desc: 'Get 100% on a worksheet',                  icon: '\uD83D\uDCAF' },
   { id: 'level_up',         name: 'Level Up',          desc: 'Master a level (90%+ on 10+ problems)',     icon: '\u2B06\uFE0F' },
-  { id: 'all_rounder',      name: 'All-Rounder',       desc: 'Try all 4 subjects',                       icon: '\uD83C\uDFAF' },
+  { id: 'all_rounder',      name: 'All-Rounder',       desc: 'Try all 4 maths subjects',                       icon: '\uD83C\uDFAF' },
   { id: 'century',          name: 'Century',           desc: 'Solve 100 problems',                       icon: '\uD83D\uDCAA' },
   { id: 'speed_demon',      name: 'Speed Demon',       desc: 'Finish a 10-problem worksheet in under 60s', icon: '\u26A1' },
   { id: 'dedication',       name: 'Dedicated',         desc: 'Practice 3 days in a row',                 icon: '\uD83D\uDCC5' },
-  { id: 'math_master',      name: 'Math Master',       desc: 'Reach level 5 in any subject',             icon: '\uD83C\uDFC6' },
+  { id: 'math_master',      name: 'Math Master',       desc: 'Reach level 5 in any maths subject',             icon: '\uD83C\uDFC6' },
   { id: 'half_thousand',    name: '500 Club',          desc: 'Solve 500 problems',                       icon: '\uD83C\uDF96\uFE0F' },
   { id: 'grand_master',     name: 'Grand Master',      desc: 'Reach level 10 in any subject',            icon: '\uD83D\uDC51' },
 ];
@@ -117,7 +129,7 @@ const State = {
       this._data = DEFAULT_STATE();
     }
     // ensure all subjects exist
-    for (const s of ['addition', 'subtraction', 'multiplication', 'division']) {
+    for (const s of SUBJECTS) {
       if (!this._data.subjects[s]) this._data.subjects[s] = DEFAULT_SUBJECT_STATE();
     }
     if (!this._data.achievements) this._data.achievements = [];
@@ -185,6 +197,7 @@ const Voice = {
     return null;
   },
   ask() {
+    if (location.hash.startsWith('#english/')) { English.ask(); return; }
     const p = this.current();
     if (p) speak(`What is ${p.display}?`);
   },
@@ -349,7 +362,7 @@ const Achievements = {
     });
 
     test('all_rounder', () => {
-      return Object.values(State.data.subjects).every(s => s.total > 0);
+      return mathsStates().every(s => s.total > 0);
     });
 
     test('dedication', () => State.data.dailyStreak >= 3);
@@ -361,7 +374,7 @@ const Achievements = {
     });
 
     test('math_master', () => {
-      return Object.values(State.data.subjects).some(s => s.level >= 5);
+      return mathsStates().some(s => s.level >= 5);
     });
 
     test('grand_master', () => {
@@ -414,6 +427,7 @@ const Router = {
   },
   handleRoute() {
     hush();
+    English.stop();
     const hash = window.location.hash || '#home';
     const parts = hash.slice(1).split('/');
     const page = parts[0] || 'home';
@@ -424,6 +438,7 @@ const Router = {
     if (page === 'levels')       initLevels(parts[1]);
     if (page === 'practice')     initPractice(parts[1], parseInt(parts[2]));
     if (page === 'worksheet')    initWorksheet(parts[1], parseInt(parts[2]));
+    if (page === 'english')      initEnglish(parts[1], parseInt(parts[2]));
     if (page === 'results')      initResults();
     if (page === 'dashboard')    initDashboard();
     if (page === 'achievements') initAchievements();
@@ -472,19 +487,21 @@ function initHome() {
 let _levelsSubject = null;
 
 function initLevels(subject) {
-  if (!subject || !LEVELS[subject]) { Router.navigate('#home'); return; }
+  if (!subject || !ALL_LEVELS[subject]) { Router.navigate('#home'); return; }
   _levelsSubject = subject;
   const titleEl = document.getElementById('level-subject-title');
   const descEl = document.getElementById('level-subject-desc');
-  if (titleEl) titleEl.textContent = subject.charAt(0).toUpperCase() + subject.slice(1);
+  if (titleEl) titleEl.textContent = NAMES[subject];
   if (descEl) descEl.textContent = `Choose a level to practice`;
+
+  document.querySelector('.mode-toggle').hidden = Boolean(ENGLISH[subject]);
 
   const grid = document.getElementById('level-grid');
   if (!grid) return;
   grid.innerHTML = '';
 
   for (let i = 1; i <= 10; i++) {
-    const def = LEVELS[subject][i];
+    const def = ALL_LEVELS[subject][i];
     const mastered = isLevelMastered(subject, i);
     const current = State.subject(subject).level === i;
     const btn = document.createElement('button');
@@ -492,10 +509,11 @@ function initLevels(subject) {
     btn.style.setProperty('--subject-color', SUBJECT_COLORS[subject]);
     btn.innerHTML = `
       <span class="level-num">${i}</span>
-      <span class="level-label">${def.label}</span>
+      <span class="level-label"${def.raw ? ' data-raw dir="ltr" lang="en"' : ''}>${def.label}</span>
       ${mastered ? '<span class="level-check">\u2713</span>' : ''}
     `;
     btn.addEventListener('click', () => {
+      if (ENGLISH[subject]) { Router.navigate(`#english/${subject}/${i}`); return; }
       const mode = document.querySelector('.mode-btn.active');
       const modeVal = mode ? mode.dataset.mode : 'practice';
       if (modeVal === 'worksheet') {
@@ -517,7 +535,7 @@ function initPractice(subject, level) {
 
   const subEl = document.getElementById('practice-subject');
   const lvlEl = document.getElementById('practice-level');
-  if (subEl) { subEl.textContent = subject.charAt(0).toUpperCase() + subject.slice(1); subEl.style.color = SUBJECT_COLORS[subject]; }
+  if (subEl) { subEl.textContent = NAMES[subject]; subEl.style.color = SUBJECT_COLORS[subject]; }
   if (lvlEl) lvlEl.textContent = `Level ${level}: ${LEVELS[subject][level].label}`;
 
   updatePracticeStats();
@@ -603,7 +621,7 @@ function showWorksheetSetup(subject, level) {
   if (!overlay) return;
   const subEl = document.getElementById('ws-setup-subject');
   const lvlEl = document.getElementById('ws-setup-level');
-  if (subEl) subEl.textContent = subject.charAt(0).toUpperCase() + subject.slice(1);
+  if (subEl) subEl.textContent = NAMES[subject];
   if (lvlEl) lvlEl.textContent = `Level ${level}`;
   localize(overlay);
   overlay.classList.remove('hidden');
@@ -631,7 +649,7 @@ function initWorksheet(subject, level) {
   if (!_ws.problems.length) { Router.navigate('#home'); return; }
   const subEl = document.getElementById('ws-subject');
   const lvlEl = document.getElementById('ws-level');
-  if (subEl) subEl.textContent = (subject || _ws.subject).charAt(0).toUpperCase() + (subject || _ws.subject).slice(1);
+  if (subEl) subEl.textContent = NAMES[subject || _ws.subject];
   if (lvlEl) lvlEl.textContent = `Level ${level || _ws.level}`;
   _ws.answer = '';
   renderWorksheetProblem();
@@ -735,6 +753,36 @@ function finishWorksheet() {
   Router.navigate('#results');
 }
 
+// ===== English =====
+const English = createEnglish({
+  sound: Sound,
+  name: s => NAMES[s],
+  color: s => SUBJECT_COLORS[s],
+  go: hash => Router.navigate(hash),
+  then: (ms, next) => Voice.then(ms, next),
+  showing: () => location.hash.startsWith('#english/'),
+  record(subject, level, correct) {
+    const s = State.subject(subject);
+    const ls = s.levelStats[level] || (s.levelStats[level] = { total: 0, correct: 0 });
+    s.total++; ls.total++; State.data.totalProblems++;
+    if (correct) { s.correct++; ls.correct++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak); } else s.streak = 0;
+    Streak.update();
+    State.save();
+    Achievements.check();
+  },
+  finish(result) {
+    State.data.history.push({ date: new Date().toISOString().slice(0, 10), ...result });
+    State.save();
+    if (result.correct === result.total) Confetti.launch();
+    checkAutoAdvance(result.subject);
+  },
+});
+
+function initEnglish(subject, level) {
+  if (!ENGLISH[subject]?.[level]) { Router.navigate('#home'); return; }
+  English.start(subject, level);
+}
+
 // ===== Results =====
 let _wsResults = null;
 
@@ -822,14 +870,14 @@ function initDashboard() {
   const progEl = document.getElementById('subject-progress');
   if (progEl) {
     progEl.innerHTML = '';
-    for (const subj of ['addition', 'subtraction', 'multiplication', 'division']) {
+    for (const subj of SUBJECTS) {
       const s = d.subjects[subj];
       const acc = s.total > 0 ? Math.round(s.correct / s.total * 100) : 0;
       const card = document.createElement('div');
       card.className = 'dash-subject-card';
       card.style.borderInlineStartColor = SUBJECT_COLORS[subj];
       card.innerHTML = `
-        <h4>${subj.charAt(0).toUpperCase() + subj.slice(1)}</h4>
+        <h4>${NAMES[subj]}</h4>
         <div class="dash-stat">Level <strong>${s.level}</strong></div>
         <div class="dash-stat">${s.total} solved &middot; ${acc}% accuracy</div>
         <div class="dash-progress-bar"><div class="dash-progress-fill" style="width:${s.level * 10}%;background:${SUBJECT_COLORS[subj]}"></div></div>
@@ -1077,7 +1125,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Reading aloud
-  document.querySelectorAll('.say-again, .problem-display').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.say-again, .problem-display, #en-pic').forEach(b => b.addEventListener('click', () => {
     Voice.ask();
     if (arabic() && noArabicVoice()) {
       Toast.show('No Arabic voice was found on this device. You can add one in the text-to-speech settings.', 'info');

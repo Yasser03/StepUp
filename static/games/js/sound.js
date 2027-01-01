@@ -36,6 +36,20 @@ const arabicVoice = () => voices().find(v => /^ar\b/i.test(v.lang.replace('_', '
 export const noArabicVoice = () => voices().length > 0 && !arabicVoice();
 export const hush = () => { try { speechSynthesis.cancel(); } catch { /* no voices */ } };
 export const speaking = () => { try { return speechSynthesis.speaking; } catch { return false; } };
+// Says several things in turn. Plain text follows the chosen language; { en: word } is always said in English
+export function speakMix(...parts) {
+  hush();
+  if (!store.sound) return;
+  try {
+    for (const p of parts) {
+      const english = typeof p !== 'string', ar = arabic() && !english;
+      if (ar && noArabicVoice()) continue;
+      const u = new SpeechSynthesisUtterance(english ? p.en : tr(p)), v = ar && arabicVoice();
+      u.lang = v ? v.lang : ar ? 'ar-SA' : 'en-GB'; if (v) u.voice = v;
+      u.rate = english ? 0.75 : ar ? 0.85 : 0.9; speechSynthesis.speak(u);
+    }
+  } catch { /* no voices on this device */ }
+}
 export function speak(...parts) {
   try {
     speechSynthesis.cancel();

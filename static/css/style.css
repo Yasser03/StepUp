@@ -1437,3 +1437,40 @@ h1, h2, h3, h4 {
 .hero .hero-brand { display: none; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.4rem; color: #1d2a5b; max-width: none; font: 600 2rem/1.3 'Fredoka', 'Baloo Bhaijaan 2', sans-serif; }
 .hero-brand svg { width: 42px; height: 42px; }
 @media (max-width: 480px) { .hero .hero-brand { display: flex; } }  /* the top bar has no room for it */
+
+/* ===== English ===== */
+[hidden] { display: none !important; }
+.group-title { margin: 1.8rem 0 0.9rem; font-size: 1.35rem; }
+.subject-card[data-subject="letters"] { border-inline-start-color: #c2377f; }
+.subject-card[data-subject="words"] { border-inline-start-color: #0b7f86; }
+.subject-card[data-subject="letters"] .card-progress-fill, .subject-card[data-subject="letters"]::after { background: #c2377f; }
+.subject-card[data-subject="words"] .card-progress-fill, .subject-card[data-subject="words"]::after { background: #0b7f86; }
+.abc { display: block; color: #c2377f; font: 700 2.2rem/1.15 'Andika', sans-serif; letter-spacing: 2px; }
+.en-title { margin-bottom: 0.8rem; font-size: 1.25rem; }
+#en-play { max-width: 480px; margin: 0 auto; text-align: center; }
+.en-pic { margin: 0.6rem auto 0.3rem; min-height: 110px; display: grid; place-items: center; font-size: 5.6rem; line-height: 1.15; cursor: pointer; }
+.en-big, .en-read, .en-word, .en-choice { font-family: 'Andika', 'Nunito', sans-serif; font-weight: 700; color: #1d2a5b; }   /* letter shapes made for new readers */
+.en-read { font-size: 2rem; }
+.en-ask { font-size: 1.2rem; font-weight: 700; margin-bottom: 0.7rem; }
+.en-word { display: flex; justify-content: center; gap: 2px; min-height: 64px; margin-bottom: 0.6rem; font-size: 2.6rem; line-height: 1.35; }
+.en-gap { min-width: 1.3em; margin: 0 4px; border-bottom: 4px solid var(--primary-light); }
+.en-key { color: #c2377f; }
+.en-choices { display: flex; justify-content: center; gap: 0.7rem; }
+.en-choice { flex: 1 1 0; min-width: 0; min-height: 92px; padding: 0 0.3rem; border: 3px solid #d9d6f5; border-bottom-width: 7px; border-radius: 20px; background: var(--bg-card); font-size: 2.2rem; line-height: 1.3; cursor: pointer; transition: transform 0.1s; }
+.en-pictures { flex-direction: column; }
+.en-pictures .en-choice { flex: none; min-height: 78px; font-size: 2.6rem; letter-spacing: 8px; }
+.en-choice:active { transform: translateY(3px); }
+.en-choice:focus-visible { outline: 4px solid #1d2a5b; outline-offset: 2px; }
+.en-right { background: #d6f7e6; border-color: #12a06b; }
+.en-wrong { background: #ffe9e7; border-color: #e2675f; animation: shake 0.4s; }
+.en-choice:disabled { opacity: 0.45; cursor: default; }
+.en-used { visibility: hidden; }
+.en-note { min-height: 2rem; margin-top: 0.7rem; font-size: 1.15rem; font-weight: 800; }
+.en-yes { color: #0b7a50; }
+.en-oops { color: #b83a32; }
+@media (max-width: 768px) {   /* two cards a row, so English is not far below the sums */
+  .subject-grid { grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+  .subject-card { padding: 1rem 0.6rem; }
+  .card-title { font-size: 1.08rem; }
+  .card-level, .card-accuracy { display: block; }
+}
