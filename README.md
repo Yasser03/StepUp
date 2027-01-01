@@ -19,6 +19,10 @@ Sullam (سُلّم, Arabic for "ladder") helps children climb in maths one small
 
 `static/js/english.js` holds three subjects of 10 levels, played in rounds of ten: **Letter Sounds** (first, last and middle sounds, capitals), **First Words** (short-vowel words, building, sh/ch/th, quick words, reading and matching) and **Short Sentences** (`static/js/sentences.js`: reading a sentence and finding its picture, missing words, yes or no, putting words in order). The device voice only ever says whole words, because it cannot say single letter sounds. Parents can record those on the `#record` page (`static/js/lettersounds.js`); the recordings stay in the browser's IndexedDB. English words stay in English when the app is in Arabic.
 
+## Block Valley
+
+`/games` has four 3D games with five levels each: **Animal Range** (sums), **Robo Rescue** (planning), **Blueprint Builder** (spatial thinking) and **Word Hop** (`static/games/js/hop.js`: first letters, spelling, rhymes, listening and building sentences). Play time is limited each day, and the limit can be changed in the Parents panel.
+
 ## How it teaches
 
 Each subject moves in small, incremental steps:

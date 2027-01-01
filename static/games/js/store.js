@@ -11,7 +11,8 @@ const defaults = () => ({
   sound: true,
   limit: 15,                        // minutes of play a day
   day: { date: '', ms: 0, bonus: 0 },
-  log: { answers: 0, right: 0, tricky: {} },
+  log: { answers: 0, right: 0, tricky: {} },      // sums
+  words: { answers: 0, right: 0, tricky: {} },    // English
 });
 
 const localDate = () => {
@@ -63,11 +64,12 @@ export function setStars(game, level, n) {
 }
 export const starsFor = (game, level) => store.stars[`${game}:${level}`] || 0;
 
-// ----- Maths answers also count in the worksheets' dashboard and day streak -----
-export function recordAnswer(subject, text, right) {
-  store.log.answers++;
-  if (right) store.log.right++;
-  else store.log.tricky[text] = (store.log.tricky[text] || 0) + 1;
+// ----- Maths and English answers also count in the worksheets' dashboard and day streak -----
+export function recordAnswer(subject, text, right, list = 'log') {
+  const log = store[list];
+  log.answers++;
+  if (right) log.right++;
+  else log.tricky[text] = (log.tricky[text] || 0) + 1;
   save();
   try {
     const blank = () => ({ level: 1, total: 0, correct: 0, streak: 0, bestStreak: 0, levelStats: {} });

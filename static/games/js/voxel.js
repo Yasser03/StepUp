@@ -1,4 +1,4 @@
-// Block models and scene helpers shared by the valley and the three games.
+// Block models and scene helpers shared by the valley and the games.
 import * as THREE from '../vendor/three.module.min.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -190,6 +190,22 @@ const MODELS = {
     box(g, 0.2, 0.2, 0.06, 0, 0.55, 0.26, 0xffd02b);
     return g;
   },
+  duckling: () => bird({ body: [0.56, 0.5, 0.66], c: 0xffd83a, belly: 0xffeb8a, wing: 0xf5bf1a, feet: 0xff8a1f, beak: 0xff8a1f, head: [0.5, 0.46, 0.46],
+    face: (H, w, h, d) => { box(H, 0.3, 0.08, 0.26, 0, -0.1, d / 2 + 0.12, 0xff8a1f); box(H, 0.08, 0.2, 0.08, 0, h / 2 + 0.08, 0, 0xf5bf1a); } }),
+  beaver: () => quad({ body: [0.72, 0.62, 0.95], leg: 0.24, c: 0x8a5230, legC: 0x6b3d22, belly: 0xc98d5c, head: [0.64, 0.54, 0.48], up: 0.08,
+    more: (g, H, m) => { snout(H, 0.4, 0.24, 0.14, -0.1, m.hd / 2, 0xc98d5c, 0x2b1a12); ears(H, 0.25, 0.3, 0.14, 0.12, 0x6b3d22, 0xc98d5c); box(H, 0.18, 0.18, 0.05, 0, -0.28, m.hd / 2 + 0.1, 0xffffff); const t = box(g, 0.5, 0.1, 0.8, 0, m.lh + 0.2, -m.l / 2 - 0.35, 0x5a3320); t.rotation.x = 0.25; } }),
+  walrus: () => quad({ body: [0.95, 0.72, 1.35], leg: 0.16, c: 0xa8735a, legC: 0x8a5a45, belly: 0xc99a82, head: [0.74, 0.6, 0.5], up: 0.1,
+    more: (g, H, m) => { for (const s of [-1, 1]) { box(H, 0.32, 0.26, 0.16, s * 0.16, -0.14, m.hd / 2 + 0.08, 0xe0b8a0); box(H, 0.1, 0.5, 0.1, s * 0.17, -0.46, m.hd / 2 + 0.1, 0xffffff); box(g, 0.5, 0.1, 0.34, s * 0.6, 0.1, 0.3, 0x8a5a45); } box(H, 0.16, 0.1, 0.06, 0, 0.0, m.hd / 2 + 0.16, 0x3a221a); box(g, 0.7, 0.14, 0.4, 0, 0.14, -m.l / 2 - 0.2, 0x8a5a45); } }),
+  flamingo: () => {
+    const g = new THREE.Group(), H = new THREE.Group(); g.legs = [];
+    for (const s of [-1, 1]) { const p = new THREE.Group(); p.position.set(s * 0.13, 0.8, 0); box(p, 0.08, 0.8, 0.08, 0, -0.4, 0, 0xff6fa5); box(p, 0.2, 0.06, 0.26, 0, -0.77, 0.06, 0xe0508a); p.phase = s; g.add(p); g.legs.push(p); }
+    box(g, 0.52, 0.46, 0.8, 0, 1, 0, 0xff8fbd); for (const s of [-1, 1]) box(g, 0.1, 0.3, 0.6, s * 0.3, 1.03, -0.06, 0xff6fa5); box(g, 0.3, 0.16, 0.3, 0, 1.1, -0.5, 0xff6fa5);
+    box(g, 0.17, 0.75, 0.17, 0, 1.5, 0.36, 0xff8fbd); H.position.set(0, 1.95, 0.42); box(H, 0.34, 0.32, 0.38, 0, 0, 0, 0xff8fbd); eyes(H, 0.09, 0.04, 0.2, 0.07); box(H, 0.15, 0.14, 0.22, 0, -0.06, 0.28, 0xffffff); box(H, 0.14, 0.2, 0.12, 0, -0.13, 0.42, 0x2b2b38);
+    g.add(H); g.head = H; g.headTop = 0.16; return g;
+  },
+  unicorn: () => quad({ body: [0.6, 0.6, 1.15], leg: 0.58, c: 0xffffff, legC: 0xf4eaff, hoof: 0xffc91f, head: [0.42, 0.46, 0.6], up: 0.44,
+    more: (g, H, m) => { const n = box(g, 0.32, 0.72, 0.34, 0, m.lh + m.h + 0.12, m.l / 2 - 0.08, 0xffffff); n.rotation.x = 0.25; ears(H, 0.14, 0.3, 0.1, 0.16, 0xffffff, 0xffb3dc); box(H, 0.14, 0.22, 0.14, 0, 0.34, 0.12, 0xffd02b); box(H, 0.08, 0.24, 0.08, 0, 0.54, 0.12, 0xffe27a);
+      [0xff5a8a, 0xffb02e, 0x34c759, 0x2f9bff].forEach((c, i) => { box(g, 0.16, 0.24, 0.22, 0, m.lh + m.h + 0.52 - i * 0.2, m.l / 2 - 0.34 - i * 0.05, c); box(g, 0.16, 0.2, 0.16, 0, m.lh + 0.5 - i * 0.17, -m.l / 2 - 0.1 - i * 0.03, c); }); } }),
   monkey: () => quad({ body: [0.58, 0.56, 0.85], leg: 0.42, c: 0x8f5a33, legC: 0x7a4a28, hoof: 0xf0c79a, belly: 0xf0c79a, head: [0.62, 0.56, 0.48], up: 0.16,
     more: (g, H, m) => { box(H, 0.48, 0.38, 0.03, 0, -0.04, m.hd / 2, 0xf0c79a); eyes(H, 0.17, 0.05, m.hd / 2 + 0.02); box(H, 0.34, 0.18, 0.12, 0, -0.16, m.hd / 2 + 0.05, 0xf0c79a); box(H, 0.2, 0.04, 0.02, 0, -0.18, m.hd / 2 + 0.12, 0x7a3326); ears(H, 0.38, 0.02, 0.18, 0.24, 0x8f5a33, 0xf0c79a);
       box(g, 0.11, 0.11, 0.4, 0, m.lh + 0.42, -m.l / 2 - 0.18, 0x7a4a28); box(g, 0.11, 0.6, 0.11, 0, m.lh + 0.68, -m.l / 2 - 0.36, 0x7a4a28); box(g, 0.11, 0.11, 0.28, 0, m.lh + 0.98, -m.l / 2 - 0.24, 0x7a4a28); } }),
@@ -231,6 +247,11 @@ export const ANIMALS = [
   { id: 'robocat', name: 'Robo-kitten', rarity: 3, from: 'Finish Loop Lagoon' }, { id: 'robodino', name: 'Robo-dino', rarity: 3, from: 'Finish Gem Mine' }, { id: 'robobunny', name: 'Robo-bunny', rarity: 3, from: 'Finish Button Bridge' }, { id: 'robodragon', name: 'Robo-dragon', rarity: 3, from: 'Finish Robot City' },
   { id: 'elephant', name: 'Elephant', rarity: 3, from: 'Finish Garden Wall' },
   { id: 'monkey', name: 'Monkey', rarity: 3, from: 'Finish Treehouse' }, { id: 'parrot', name: 'Parrot', rarity: 3, from: 'Finish Lighthouse' }, { id: 'horse', name: 'Royal horse', rarity: 3, from: 'Finish Castle Gate' }, { id: 'alien', name: 'Little alien', rarity: 3, from: 'Finish Space Tower' },
+  { id: 'duckling', name: 'Duckling', rarity: 3, from: 'Finish Lily Pond' },
+  { id: 'beaver', name: 'Beaver', rarity: 3, from: 'Finish Log River' },
+  { id: 'walrus', name: 'Walrus', rarity: 3, from: 'Finish Rhyme Ice' },
+  { id: 'flamingo', name: 'Flamingo', rarity: 3, from: 'Finish Moon Marsh' },
+  { id: 'unicorn', name: 'Unicorn', rarity: 3, from: 'Finish Star Bridge' },
 ];
 export const RARITY = [
   { name: 'Common', color: '#2f8f1f', coins: 5 }, { name: 'Uncommon', color: '#0b7fc4', coins: 10 },
@@ -431,8 +452,8 @@ export function brickTexture(c1, c2, rx, ry) {
 }
 
 // A number or word on a rounded tag that always faces the player
-export function makeTag(text, bg = '#ffffff', fg = '#1d2a5b', h = 1) {
-  const cv = document.createElement('canvas'), x = cv.getContext('2d'), font = '700 92px Fredoka, "Arial Rounded MT Bold", sans-serif';
+export function makeTag(text, bg = '#ffffff', fg = '#1d2a5b', h = 1, font = '700 92px Fredoka, "Arial Rounded MT Bold", sans-serif') {
+  const cv = document.createElement('canvas'), x = cv.getContext('2d');
   x.font = font;
   const w = Math.max(150, Math.ceil(x.measureText(text).width) + 72);
   cv.width = w; cv.height = 132;
@@ -468,10 +489,9 @@ export function frame(cam, view, inset, target, r, yaw, pitch) {
 // Little cubes that burst out and fall
 export class Burst {
   constructor(scene) { this.scene = scene; this.bits = []; }
-  pop(p, n = 26, power = 5) {
-    const colors = [0xffd02b, 0xff5a2b, 0x2fd3e8, 0x34c759, 0xff5a8a, 0xffffff];
+  pop(p, n = 26, power = 5, colors = [0xffd02b, 0xff5a2b, 0x2fd3e8, 0x34c759, 0xff5a8a, 0xffffff]) {
     for (let i = 0; i < n; i++) {
-      const s = 0.1 + Math.random() * 0.14, m = box(this.scene, s, s, s, p.x, p.y, p.z, colors[i % 6]);
+      const s = 0.1 + Math.random() * 0.14, m = box(this.scene, s, s, s, p.x, p.y, p.z, colors[i % colors.length]);
       m.v = new THREE.Vector3((Math.random() - 0.5) * power, Math.random() * power + 1, (Math.random() - 0.5) * power); m.life = 1.3;
       this.bits.push(m);
     }

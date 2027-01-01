@@ -5,8 +5,8 @@ import { localize } from '../games/js/lang.js';
 import { speakMix } from '../games/js/sound.js';
 import { SENTENCES } from './sentences.js';
 
-const pick = a => a[Math.floor(Math.random() * a.length)];
-const shuffle = a => {
+export const pick = a => a[Math.floor(Math.random() * a.length)];
+export const shuffle = a => {
   const b = [...a];
   for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
   return b;
@@ -28,15 +28,15 @@ const WORDS = {
   o: list('dog:🐶 fox:🦊 box:📦 pot:🍲 ox:🐂 frog:🐸'), u: list('sun:☀️ bus:🚌 cup:☕ nut:🥜 bug:🐛 hug:🤗 run:🏃 up:⬆️'), e: list('bed:🛏️ hen:🐔 pen:🖊️ leg:🦵 net:🥅 web:🕸️ ten:🔟 red:🔴'),
 };
 const ALL = Object.values(WORDS).flat();
-const SHORT = ALL.filter(w => w.word.length === 3 && w.word !== 'ant');                 // consonant, vowel, consonant
+export const SHORT = ALL.filter(w => w.word.length === 3 && w.word !== 'ant');                 // consonant, vowel, consonant
 const PAIRS = list('ship:🚢 shop:🏪 shell:🐚 sheep:🐑 fish:🐟 chick:🐤 chips:🍟 cherry:🍒 cheese:🧀 teeth:🦷 bath:🛁 three:3️⃣ thumb:👍');
-const QUICK = 'the I go no to he she we me is my you was are said'.split(' ');
+export const QUICK = 'the I go no to he she we me is my you was are said'.split(' ');
 const ANIMALS = list('cat:🐱 dog:🐶 pig:🐷 hen:🐔 fox:🦊 bug:🐛 bat:🦇 rat:🐀 frog:🐸');
 
 // Letters that sound alike are never offered together
 const ALIKE = ['ck', 'cq', 'kq', 'sz', 'sx', 'gj', 'gk', 'gc', 'td', 'pb', 'fv', 'mn', 'ie'];
 const alike = (a, b) => ALIKE.includes(a + b) || ALIKE.includes(b + a);
-const letters = (right, pool) => {
+export const letters = (right, pool) => {
   const out = [right];
   for (const l of shuffle(pool)) if (out.length < 3 && !out.includes(l) && !alike(l, right)) out.push(l);
   return shuffle(out);

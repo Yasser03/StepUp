@@ -6,6 +6,7 @@ import { tr, arabic, localize, useLanguage, sumHTML, missing, toggleLanguage } f
 import { Range, LEVELS as RANGE } from './range.js';
 import { Robo, LEVELS as ROBO } from './robot.js';
 import { Builder, LEVELS as BUILD } from './builder.js';
+import { Hop, LEVELS as HOP } from './hop.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('stage'), hub = $('hub'), play = $('play'), dlg = $('dlg');
@@ -14,7 +15,9 @@ const GAMES = [
   { id: 'range', name: 'Animal Range', skill: 'Sums and sharp eyes', make: Range, levels: RANGE, c: '#ffd02b', d: '#c98f00', how: 'Find the animal with the answer. Tap it, then press Catch.' },
   { id: 'robot', name: 'Robo Rescue', skill: 'Plan like a coder', make: Robo, levels: ROBO, c: '#5fe0f0', d: '#1b93a8', how: 'Help the robot find its friend. Tap the arrows, then press Go.' },
   { id: 'build', name: 'Blueprint Builder', skill: 'Think in 3D', make: Builder, levels: BUILD, c: '#ff9a5c', d: '#c25a1c', how: 'Look at the picture. Build the same shape with blocks.' },
+  { id: 'hop', name: 'Word Hop', skill: 'Letters and words', make: Hop, levels: HOP, c: '#8fe36b', d: '#4b9a2c', how: 'Help the frog cross the water. Listen, then tap the right letter or word.' },
 ];
+const wordHTML = t => `<bdi dir="ltr" lang="en" data-raw>${t}</bdi>`;       // English words stay in English
 const star = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}"><path d="M12 2l3 6.6 7.1.8-5.300 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L1.900 9.400 9 8.600z" stroke-linejoin="round"/></svg>`;
 const stars = n => `<div class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map(i => star(i <= n)).join('')}</div>`;
 
@@ -40,9 +43,13 @@ function takePictures() {
     for (const i of [-1, 1]) for (const j of [-1, 1]) box(b, 0.15, 0.07, 0.15, (x - 0.5) * 0.66 + i * 0.15, 0.58 + y * 0.58, (z - 0.5) * 0.66 + j * 0.15, c);
   });
   pics.build = shot(b, 1.1, 0.8);
+  pics.hop = shot(makeAnimal('frog'), 0.85, 0.45);
 }
 
-const champion = () => GAMES.every(g => g.levels.every((_, i) => starsFor(g.id, i + 1)));
+const finished = games => games.every(g => g.levels.every((_, i) => starsFor(g.id, i + 1)));
+// A trophy won when there were only three games is kept
+if (store.champ === undefined) { store.champ = finished(GAMES.slice(0, 3)); save(); }
+const champion = () => finished(GAMES);
 
 // ----- The home valley -----
 class Valley {
@@ -66,7 +73,7 @@ class Valley {
   }
   populate() {
     this.folk.forEach(f => f.g.removeFromParent());
-    if (champion() && !this.trophy) { this.trophy = makeTrophy(); this.trophy.scale.setScalar(1.7); this.trophy.position.set(0, 0, 0.6); this.scene.add(this.trophy); }
+    if ((store.champ || champion()) && !this.trophy) { this.trophy = makeTrophy(); this.trophy.scale.setScalar(1.7); this.trophy.position.set(0, 0, 0.6); this.scene.add(this.trophy); }
     this.folk = store.animals.map((id, i) => {
       const g = makeAnimal(id, store.hats[id]), a = i * 2.4 + 0.4, r = 2.3 + Math.sqrt(i) * 0.8;
       g.scale.setScalar(1.1); g.position.set(Math.sin(a) * r, 0, Math.cos(a) * r + 0.6); g.rotation.y = 0.35 + (Math.random() - 0.5); this.scene.add(g);
@@ -155,11 +162,12 @@ function parentGate() {
   $('gate').onsubmit = e => { e.preventDefault(); if (+$('gate-n').value === a * b) parents(); else $('gate-m').textContent = tr('Not quite. Try again.'); };
 }
 function parents() {
-  const L = store.log, tricky = Object.entries(L.tricky).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const L = store.log, tricky = Object.entries(L.tricky).sort((a, b) => b[1] - a[1]).slice(0, 6), W = store.words, hard = Object.entries(W.tricky).sort((a, b) => b[1] - a[1]).slice(0, 6);
   open(`<h2>For parents</h2><h3>Play time each day</h3><div class="pick">${[10, 15, 20, 30].map(m => `<button data-m="${m}" class="${m === store.limit ? 'on' : ''}">${m} min</button>`).join('')}</div>
     <p style="margin-top:8px">Played today: ${playedMinutes()} min. When time runs out, a level in progress can still be finished. Then the valley sleeps until tomorrow.</p><button class="soft" data-b style="min-height:46px;border-radius:12px;padding:0 16px">Give 10 more minutes today</button>
     <h3>Sums in Animal Range</h3><p>${L.answers ? `${L.right} of ${L.answers} right first time.` : 'No sums answered yet.'}${tricky.length ? ` <span>Worth practising:</span> ${tricky.map(t => sumHTML(t[0])).join(' &nbsp; ')}` : ''}</p>
-    <h3>What each game trains</h3><p>Animal Range: mental maths. These answers also count in the Sullam dashboard.<br>Robo Rescue: planning, order and fixing mistakes, the basis of coding.<br>Blueprint Builder: spatial thinking.</p><p>Progress is saved in this browser only.</p>${arabic() && noArabicVoice() ? '<p>No Arabic voice was found on this device. You can add one in the text-to-speech settings.</p>' : ''}
+    <h3>Words in Word Hop</h3><p>${W.answers ? `${W.right} of ${W.answers} right first time.` : 'No words answered yet.'}${hard.length ? ` <span>Worth practising:</span> ${hard.map(t => wordHTML(t[0])).join(' &nbsp; ')}` : ''}</p>
+    <h3>What each game trains</h3><p>Animal Range: mental maths. These answers also count in the Sullam dashboard.<br>Robo Rescue: planning, order and fixing mistakes, the basis of coding.<br>Blueprint Builder: spatial thinking.<br>Word Hop: letter sounds, spelling, rhymes and reading.</p><p>Progress is saved in this browser only.</p>${arabic() && noArabicVoice() ? '<p>No Arabic voice was found on this device. You can add one in the text-to-speech settings.</p>' : ''}
     <div class="row"><button class="main" data-x>Done</button></div>`);
   on('[data-x]', () => { dlg.close(); showHub(); });
   on('[data-m]', b => { store.limit = +b.dataset.m; save(); parents(); }); on('[data-b]', () => { addBonus(10); parents(); });
@@ -170,7 +178,8 @@ let sayTimer;
 const ctx = {
   ui: $('ui'), view,
   progress(i, n) { $('dots').innerHTML = Array.from({ length: n }, (_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join(''); $('dots').setAttribute('aria-label', tr(`Round ${Math.min(i + 1, n)} of ${n}`)); },
-  say(text, color, extra = '') { speak(text, extra); const e = $('say'); e.textContent = tr(text); e.style.color = color || ''; e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 1500); },
+  say(text, color, extra = '') { speak(text, extra); this.show(text, color); },
+  show(text, color) { const e = $('say'); e.textContent = tr(text); e.style.color = color || ''; e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), 1500); },
   panelInset(p) { const r = p.getBoundingClientRect(), tall = r.width >= view.w - 2; return { top: 60, right: tall ? 0 : r.width, bottom: tall ? r.height : 0 }; },
   done(r) {
     const { g, level } = current, n = r.mistakes <= 1 ? 3 : r.mistakes <= 4 ? 2 : 1;
@@ -180,7 +189,7 @@ const ctx = {
     const more = msLeft() > 0, nx = g.levels[level + 1], next = more && nx && (nx.rounds || nx.maps || nx.plans);
     open(`<div class="win"><h2>${champ ? 'Valley Champion!' : ['Level done!', 'Great work!', 'Amazing!'][n - 1]}</h2>${stars(n)}<p>${r.line} You earned ${r.coins} coins.</p>
       ${r.found.length ? `<div class="pics">${[...new Set(r.found)].map(id => `<img src="${pics[id]}" alt="${tr(animalInfo(id).name)}">`).join('')}</div>` : ''}
-      <div class="learn"><p><b>Your brain practised</b><br>${r.skill}</p>${r.tricky.length ? `<p><b>Remember these</b><br>${r.tricky.map(sumHTML).join(' &nbsp; ')}</p>` : ''}</div>
+      <div class="learn"><p><b>Your brain practised</b><br>${r.skill}</p>${r.tricky.length || r.words?.length ? `<p><b>Remember these</b><br>${[...r.tricky.map(sumHTML), ...(r.words || []).map(wordHTML)].join(' &nbsp; ')}</p>` : ''}</div>
       ${more ? '' : '<p style="margin-top:10px">That was the last game for today. Time for the valley to sleep.</p>'}
       <div class="row">${more ? '<button class="soft" data-r>Play again</button>' : ''}<button class="${next ? 'soft' : 'main'}" data-x>Back to the valley</button>${next ? '<button class="main" data-n>Next level</button>' : ''}</div></div>`);
     on('[data-x]', leave); on('[data-r]', () => start(g, level)); on('[data-n]', () => start(g, level + 1));
@@ -241,7 +250,7 @@ async function boot() {
   } catch {
     $('boot-msg').textContent = tr('This device cannot show 3D games. Try another browser, or a newer phone.'); return;
   }
-  try { await Promise.race([Promise.all([document.fonts.load('700 92px Fredoka'), document.fonts.load('600 17px Fredoka')]), new Promise(r => setTimeout(r, 2500))]); } catch { /* fallback font is fine */ }
+  try { await Promise.race([Promise.all([document.fonts.load('700 92px Fredoka'), document.fonts.load('600 17px Fredoka'), document.fonts.load('700 84px Andika')]), new Promise(r => setTimeout(r, 2500))]); } catch { /* fallback font is fine */ }
   await ready;
   if (location.hash) history.replaceState(null, '', location.pathname);
   takePictures(); resize(); showHub(); $('boot').remove();

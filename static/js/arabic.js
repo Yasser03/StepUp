@@ -8,7 +8,7 @@ addWords({
   Home: 'الرئيسية', Dashboard: 'تقدّمي', Achievements: 'الإنجازات', Games: 'الألعاب', 'day streak': 'أيام متتالية',
   'Main navigation': 'القائمة الرئيسية', 'Sullam home': 'سُلّم، الرئيسية', 'Daily streak': 'الأيام المتتالية',
   'Maths and English, One Step at a Time': 'الرياضيات والإنجليزية خطوة بخطوة', Maths: 'الرياضيات', English: 'اللغة الإنجليزية', 'Build strong foundations with daily practice, small steps, and mastery before speed.': 'ابنِ أساسًا قويًا: تدريب يومي، وخطوات صغيرة، والإتقان قبل السرعة.',
-  'Three brain games with sums, coding and building': 'ثلاث ألعاب ذكاء: حساب وبرمجة وبناء', Play: 'العب',
+  'Four brain games: sums, words, coding and building': 'أربع ألعاب ذكاء: حساب وكلمات وبرمجة وبناء', Play: 'العب',
   Addition: 'الجمع', Subtraction: 'الطرح', Multiplication: 'الضرب', Division: 'القسمة', 'Practice addition': 'تدرّب على الجمع', 'Practice subtraction': 'تدرّب على الطرح', 'Practice multiplication': 'تدرّب على الضرب', 'Practice division': 'تدرّب على القسمة',
   Level: 'المستوى', 'Not started': 'لم تبدأ بعد', '← Back': '→ رجوع', 'Choose a level to practice': 'اختر مستوى لتتدرّب عليه', Practice: 'تدريب', Worksheet: 'ورقة عمل',
   'Small sums': 'مجاميع صغيرة', 'Single digits': 'رقم واحد', 'Adding 10s': 'جمع العشرات', 'No carrying': 'بدون حمل', '2-digit + 1-digit': 'رقمان + رقم', '2-digit + 2-digit': 'رقمان + رقمان', '3-digit + 2-digit': '3 أرقام + رقمان',
