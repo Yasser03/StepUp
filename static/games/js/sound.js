@@ -29,7 +29,7 @@ export const sfx = {
 };
 
 // Reads instructions aloud for children who are still learning to read
-const WORDS = { en: { '−': 'take away', '+': 'plus', '=': 'is', '×': 'times', '÷': 'divided by' }, ar: { '−': 'ناقص', '+': 'زائد', '=': 'يساوي', '×': 'ضرب', '÷': 'تقسيم' } };
+const WORDS = { en: { '−': 'take away', '+': 'plus', '=': 'is', '×': 'times', '÷': 'divided by' }, ar: { '−': 'ناقص', '+': 'زائد', '=': 'يساوي', '×': 'في', '÷': 'على' } };
 const voices = () => { try { return speechSynthesis.getVoices(); } catch { return []; } };
 const arabicVoice = () => voices().find(v => /^ar\b/i.test(v.lang.replace('_', '-')));
 // True only when the device lists its voices and none of them is Arabic
