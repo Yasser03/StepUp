@@ -30,6 +30,10 @@ export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: play on without saving */ }
 }
 
+// The worksheets share the sound choice. Read the save again first, so games played in another tab are kept.
+export function setSound(on) { Object.assign(store, load(), { sound: on }); save(); }
+addEventListener('pageshow', e => { if (e.persisted && load().sound !== store.sound) location.reload(); });
+
 // ----- Daily play time -----
 function today() {
   const date = localDate();

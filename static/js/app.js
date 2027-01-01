@@ -1,6 +1,8 @@
 // ===== Kumon Math Learning App =====
 import { tr, arabic, localize, useLanguage, toggleLanguage, missing } from '../games/js/lang.js';
 import './arabic.js';
+import { speak, hush, speaking, noArabicVoice } from '../games/js/sound.js';
+import { store, setSound } from '../games/js/store.js';
 
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -143,6 +145,7 @@ const Sound = {
     return this._ctx;
   },
   _beep(freq, duration, type = 'sine', gain = 0.15) {
+    if (!store.sound) return;
     const ctx = this._getCtx();
     if (!ctx) return;
     const osc = ctx.createOscillator();
@@ -169,6 +172,35 @@ const Sound = {
   },
   playClick() {
     this._beep(800, 0.04, 'sine', 0.05);
+  },
+};
+
+// ===== Reading aloud =====
+const Voice = {
+  // The sum on the screen, if one is showing
+  current() {
+    const page = location.hash.slice(1).split('/')[0];
+    if (page === 'practice') return _practice.problem;
+    if (page === 'worksheet') return _ws.problems[_ws.index];
+    return null;
+  },
+  ask() {
+    const p = this.current();
+    if (p) speak(`What is ${p.display}?`);
+  },
+  // Go on after ms, but let a spoken answer finish first
+  then(ms, next) {
+    const latest = Date.now() + ms + 5000;
+    const go = () => (speaking() && Date.now() < latest ? setTimeout(go, 150) : next());
+    setTimeout(go, ms);
+  },
+  showButtons() {
+    document.querySelectorAll('.sound-toggle').forEach(b => {
+      b.textContent = store.sound ? 'Sound on' : 'Sound off';
+      b.setAttribute('aria-pressed', store.sound);
+      localize(b);
+    });
+    document.querySelectorAll('.say-again').forEach(b => { b.disabled = !store.sound; });
   },
 };
 
@@ -381,6 +413,7 @@ const Router = {
     window.location.hash = hash;
   },
   handleRoute() {
+    hush();
     const hash = window.location.hash || '#home';
     const parts = hash.slice(1).split('/');
     const page = parts[0] || 'home';
@@ -402,6 +435,7 @@ const Router = {
 
     updateStreakDisplay();
     localize(document.body);
+    window.scrollTo({ top: 0, behavior: 'instant' });   // every page opens at its top, clear of the fixed bar
   },
   showSection(id) {
     document.querySelectorAll('.section').forEach(s => {
@@ -497,6 +531,7 @@ function nextPracticeProblem() {
   renderPracticeProblem();
   clearFeedback('feedback');
   updateAnswerDisplay('answer-display', '');
+  Voice.ask();
 }
 
 function renderPracticeProblem() {
@@ -518,6 +553,7 @@ function updatePracticeStats() {
 function submitPracticeAnswer() {
   if (_practice.waiting || _practice.answer === '') return;
   _practice.waiting = true;
+  hush();
   const userAns = parseInt(_practice.answer);
   const correct = userAns === _practice.problem.answer;
 
@@ -543,6 +579,7 @@ function submitPracticeAnswer() {
     ss.streak = 0;
     Sound.playIncorrect();
     showFeedback('feedback', false, `${_practice.problem.display} = ${_practice.problem.answer}`);
+    speak(`${_practice.problem.display} = ${_practice.problem.answer}`);
   }
 
   Streak.update();
@@ -551,9 +588,8 @@ function submitPracticeAnswer() {
   Achievements.check();
   checkAutoAdvance(_practice.subject);
 
-  setTimeout(() => {
-    nextPracticeProblem();
-  }, correct ? 1000 : 2200);
+  const session = _practice;
+  Voice.then(correct ? 1000 : 2200, () => { if (_practice === session) nextPracticeProblem(); });
 }
 
 // ===== Worksheet Mode =====
@@ -624,6 +660,7 @@ function renderWorksheetProblem() {
   }
   updateAnswerDisplay('ws-answer-display', '');
   clearFeedback('ws-feedback');
+  Voice.ask();
 }
 
 let _wsWaiting = false;
@@ -631,6 +668,7 @@ let _wsWaiting = false;
 function submitWorksheetAnswer() {
   if (_wsWaiting || _wsAnswer === '') return;
   _wsWaiting = true;
+  hush();
   const userAns = parseInt(_wsAnswer);
   const p = _ws.problems[_ws.index];
   const correct = userAns === p.answer;
@@ -653,20 +691,21 @@ function submitWorksheetAnswer() {
     ss.streak = 0;
     Sound.playIncorrect();
     showFeedback('ws-feedback', false, `Answer: ${p.answer}`);
+    speak(`${p.display} = ${p.answer}`);
   }
 
   Streak.update();
   State.save();
   _ws.index++;
 
-  setTimeout(() => {
+  Voice.then(correct ? 600 : 1500, () => {
     _wsWaiting = false;
     if (_ws.index >= _ws.problems.length) {
       finishWorksheet();
     } else {
       renderWorksheetProblem();
     }
-  }, correct ? 600 : 1500);
+  });
 }
 
 function finishWorksheet() {
@@ -1034,7 +1073,23 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleLanguage();
     showLanguage();
     if (location.hash === '#dashboard') renderCharts();
+    Voice.ask();
   });
+
+  // Reading aloud
+  document.querySelectorAll('.say-again, .problem-display').forEach(b => b.addEventListener('click', () => {
+    Voice.ask();
+    if (arabic() && noArabicVoice()) {
+      Toast.show('No Arabic voice was found on this device. You can add one in the text-to-speech settings.', 'info');
+    }
+  }));
+  document.querySelectorAll('.sound-toggle').forEach(b => b.addEventListener('click', () => {
+    setSound(!store.sound);
+    Voice.showButtons();
+    if (store.sound) Voice.ask(); else hush();
+  }));
+  window.addEventListener('pagehide', hush);
+  Voice.showButtons();
   showLanguage();
   window.kumonMath = { missing };   // lists any text without Arabic, handy in the console
 

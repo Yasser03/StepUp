@@ -87,7 +87,11 @@
 
     <!-- Practice -->
     <section id="practice" class="section hidden">
-      <button class="btn btn-back" onclick="history.back()">← Back</button>
+      <div class="top-row">
+        <button class="btn btn-back" onclick="history.back()">← Back</button>
+        <button class="voice-btn say-again">Say it again</button>
+        <button class="voice-btn sound-toggle" aria-pressed="true">Sound on</button>
+      </div>
       <div class="practice-header">
         <h2><span id="practice-subject"></span> — <span id="practice-level"></span></h2>
       </div>
@@ -136,7 +140,11 @@
 
     <!-- Worksheet -->
     <section id="worksheet" class="section hidden">
-      <button class="btn btn-back" onclick="history.back()">← Back</button>
+      <div class="top-row">
+        <button class="btn btn-back" onclick="history.back()">← Back</button>
+        <button class="voice-btn say-again">Say it again</button>
+        <button class="voice-btn sound-toggle" aria-pressed="true">Sound on</button>
+      </div>
       <div class="practice-header">
         <h2><span id="ws-subject"></span> — <span id="ws-level"></span></h2>
       </div>

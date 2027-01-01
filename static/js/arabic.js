@@ -14,7 +14,7 @@ addWords({
   'Small sums': 'مجاميع صغيرة', 'Single digits': 'رقم واحد', 'Adding 10s': 'جمع العشرات', 'No carrying': 'بدون حمل', '2-digit + 1-digit': 'رقمان + رقم', '2-digit + 2-digit': 'رقمان + رقمان', '3-digit + 2-digit': '3 أرقام + رقمان',
   'Small differences': 'طرح صغير', 'Subtracting 10s': 'طرح العشرات', 'No borrowing': 'بدون استلاف', '2-digit − 1-digit': 'رقمان − رقم', '2-digit − 2-digit': 'رقمان − رقمان', '3-digit − 2-digit': '3 أرقام − رقمان',
   '×8 & ×9': 'جدول ضرب 8 و9', '÷8 & ÷9': 'القسمة على 8 و9', Mixed: 'منوّع', Extended: 'متقدّم',
-  'Number pad': 'لوحة الأرقام', Backspace: 'مسح رقم', 'Submit answer': 'أرسل الجواب', 'Correct!': 'صحيح!',
+  'Number pad': 'لوحة الأرقام', 'Say it again': 'أعد القراءة', Backspace: 'مسح رقم', 'Submit answer': 'أرسل الجواب', 'Correct!': 'صحيح!',
   'Worksheet setup': 'إعداد ورقة العمل', 'Start a Worksheet': 'ابدأ ورقة عمل', 'How many problems?': 'كم مسألة؟', Start: 'ابدأ', Cancel: 'إلغاء',
   'Worksheet Complete!': 'أنهيت ورقة العمل!', 'Star rating': 'عدد النجوم', Score: 'النتيجة', Accuracy: 'الدقة', Time: 'الوقت', 'Try Again': 'حاول ثانية', 'Back to Levels': 'إلى المستويات',
   'Your Dashboard': 'تقدّمي', 'Problems Solved': 'مسائل محلولة', 'Overall Accuracy': 'الدقة العامة', 'Day Streak': 'أيام متتالية', 'Best Streak': 'أفضل سلسلة', 'Subject Progress': 'التقدم في المواد', 'Activity (Last 7 Days)': 'النشاط (آخر 7 أيام)', 'Accuracy Trend': 'تطوّر الدقة', 'Problems solved': 'مسائل محلولة', 'Accuracy %': 'الدقة %',

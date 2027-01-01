@@ -1421,3 +1421,12 @@ h1, h2, h3, h4 {
 @media (max-width: 480px) { .navbar { padding: 0 0.5rem; } .nav-links { gap: 0.1rem; } .nav-link { padding: 0.3rem 0.4rem; } .lang-btn { padding: 0 0.6rem; font-size: 0.76rem; } }
 @media (max-width: 420px) { .navbar { justify-content: center; } .nav-logo { display: none; } }  /* Home does the same */
 @media (max-width: 340px) { .nav-link { font-size: 0.66rem; padding: 0.3rem 0.25rem; } .lang-btn { padding: 0 0.45rem; } }
+
+/* ===== Reading aloud ===== */
+.top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+.top-row .btn-back { margin: 0; margin-inline-end: auto; }
+.voice-btn { min-height: 40px; padding: 0 0.9rem; border: 2px solid var(--primary-light); border-radius: 20px; background: var(--bg-card); color: #4b3cc4; font: 700 0.85rem/1.2 'Nunito', 'Baloo Bhaijaan 2', sans-serif; cursor: pointer; }
+.voice-btn:focus-visible { outline: 3px solid #1d2a5b; outline-offset: 2px; }
+.voice-btn:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 340px) { .top-row { gap: 0.3rem; } .top-row .btn-back { padding: 0.4rem 0.2rem; } .voice-btn { padding: 0 0.55rem; font-size: 0.78rem; } }
+.problem-display { cursor: pointer; }
