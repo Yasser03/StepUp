@@ -75,7 +75,26 @@ export function setStars(game, level, n) {
 }
 export const starsFor = (game, level) => store.stars[`${game}:${level}`] || 0;
 
-// ----- Maths and English answers also count in the worksheets' dashboard and day streak -----
+// ----- The lessons' save, shared with app.js -----
+// Lesson answers are in `total` and `correct`, game answers in `games`: the cards show lessons only, the
+// dashboard shows both. `days` counts every answer, for the charts. Older saves mixed the two: lessons also
+// kept a tally for each level, so whatever is not in there came from a game.
+export function upgrade(s) {
+  for (const sub of Object.values(s.subjects)) if (!sub.games) {
+    const per = Object.values(sub.levelStats || {}), sum = k => per.reduce((n, l) => n + l[k], 0);
+    const total = Math.max(0, sub.total - sum('total')), correct = Math.min(total, Math.max(0, sub.correct - sum('correct')));
+    sub.games = { total, correct }; sub.total -= total; sub.correct -= correct;
+  }
+  if (!s.days) { s.days = {}; for (const h of s.history || []) { const d = s.days[h.date] ||= { total: 0, correct: 0 }; d.total += h.total; d.correct += h.correct; } }
+  return s;
+}
+export function countDay(s, right) {
+  const d = s.days[new Date().toISOString().slice(0, 10)] ||= { total: 0, correct: 0 };
+  d.total++; if (right) d.correct++;
+  for (const old of Object.keys(s.days).sort().slice(0, -60)) delete s.days[old];
+}
+
+// ----- Maths and English answers in the games also count in the dashboard and the day streak -----
 export function recordAnswer(subject, text, right, list = 'log') {
   const log = store[list];
   log.answers++;
@@ -86,11 +105,10 @@ export function recordAnswer(subject, text, right, list = 'log') {
     const blank = () => ({ level: 1, total: 0, correct: 0, streak: 0, bestStreak: 0, levelStats: {} });
     const s = JSON.parse(localStorage.getItem(WORK_KEY) || 'null') ||
       { subjects: {}, achievements: [], history: [], totalProblems: 0, dailyStreak: 0, lastPracticeDate: null };
-    const sub = s.subjects[subject] || (s.subjects[subject] = blank());
-    sub.total++;
-    s.totalProblems++;
-    if (right) { sub.correct++; sub.streak++; sub.bestStreak = Math.max(sub.bestStreak, sub.streak); }
-    else sub.streak = 0;
+    s.subjects[subject] ||= blank(); upgrade(s);
+    const { games } = s.subjects[subject];
+    games.total++; if (right) games.correct++;
+    s.totalProblems++; countDay(s, right);
     // Same UTC day key that app.js uses, so the two never disagree about a day.
     const day = t => new Date(t).toISOString().slice(0, 10);
     const now = day(Date.now());

@@ -4,7 +4,7 @@ import './arabic.js';
 import { ENGLISH, createEnglish } from './english.js';
 import { say, stop as stopSound, busy, openRecorder, closeRecorder, wireRecorder } from './lettersounds.js';
 import { speak, hush, speaking, noArabicVoice } from '../games/js/sound.js';
-import { store, setSound } from '../games/js/store.js';
+import { store, setSound, upgrade, countDay } from '../games/js/store.js';
 
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -132,11 +132,13 @@ const State = {
       this._data = DEFAULT_STATE();
     }
     // ensure all subjects exist
+    this._data.subjects ||= {};
     for (const s of SUBJECTS) {
       if (!this._data.subjects[s]) this._data.subjects[s] = DEFAULT_SUBJECT_STATE();
     }
     if (!this._data.achievements) this._data.achievements = [];
     if (!this._data.history) this._data.history = [];
+    upgrade(this._data);
   },
   save() {
     try { localStorage.setItem('sullam_state', JSON.stringify(this._data)); } catch {}
@@ -145,7 +147,7 @@ const State = {
   subject(name) { return this._data.subjects[name]; },
   reset() {
     this._data = DEFAULT_STATE();
-    this.save();
+    this.save(); this.load();
   },
 };
 
@@ -444,6 +446,8 @@ const Router = {
     const hash = window.location.hash || '#home';
     const parts = hash.slice(1).split('/');
     const page = parts[0] || 'home';
+    if (page === 'games') { location.replace('/games'); return; }
+    if (!document.getElementById(page)?.classList.contains('section')) { location.replace('#home'); return; }   // a mistyped address
 
     this.showSection(page);
 
@@ -493,7 +497,7 @@ function initHome() {
     if (levelEl) levelEl.textContent = `Level ${s.level}`;
     const acc = s.total > 0 ? Math.round(s.correct / s.total * 100) : 0;
     if (accEl) accEl.textContent = s.total > 0 ? `${acc}% accuracy` : 'Not started';
-    if (fillEl) fillEl.style.width = `${s.level * 10}%`;
+    if (fillEl) fillEl.style.width = s.total > 0 ? `${s.level * 10}%` : '0';
   });
 }
 
@@ -593,7 +597,7 @@ function submitPracticeAnswer() {
   _practice.sessionTotal++;
   const ss = State.subject(_practice.subject);
   ss.total++;
-  State.data.totalProblems++;
+  State.data.totalProblems++; countDay(State.data, correct);
 
   if (!ss.levelStats[_practice.level]) ss.levelStats[_practice.level] = { total: 0, correct: 0 };
   ss.levelStats[_practice.level].total++;
@@ -709,7 +713,7 @@ function submitWorksheetAnswer() {
 
   const ss = State.subject(_ws.subject);
   ss.total++;
-  State.data.totalProblems++;
+  State.data.totalProblems++; countDay(State.data, correct);
   if (!ss.levelStats[_ws.level]) ss.levelStats[_ws.level] = { total: 0, correct: 0 };
   ss.levelStats[_ws.level].total++;
 
@@ -780,7 +784,7 @@ const English = createEnglish({
   record(subject, level, correct) {
     const s = State.subject(subject);
     const ls = s.levelStats[level] || (s.levelStats[level] = { total: 0, correct: 0 });
-    s.total++; ls.total++; State.data.totalProblems++;
+    s.total++; ls.total++; State.data.totalProblems++; countDay(State.data, correct);
     if (correct) { s.correct++; ls.correct++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak); } else s.streak = 0;
     Streak.update();
     State.save();
@@ -873,7 +877,7 @@ function initDashboard() {
   const d = State.data;
   const totalSolved = d.totalProblems;
   let totalCorrect = 0;
-  Object.values(d.subjects).forEach(s => { totalCorrect += s.correct; });
+  Object.values(d.subjects).forEach(s => { totalCorrect += s.correct + s.games.correct; });
   const overallAcc = totalSolved > 0 ? Math.round(totalCorrect / totalSolved * 100) : 0;
   const bestStreak = Math.max(...Object.values(d.subjects).map(s => s.bestStreak), 0);
 
@@ -895,8 +899,9 @@ function initDashboard() {
       card.innerHTML = `
         <h4>${NAMES[subj]}</h4>
         <div class="dash-stat">Level <strong>${s.level}</strong></div>
-        <div class="dash-stat">${s.total} solved &middot; ${acc}% accuracy</div>
-        <div class="dash-progress-bar"><div class="dash-progress-fill" style="width:${s.level * 10}%;background:${SUBJECT_COLORS[subj]}"></div></div>
+        <div class="dash-stat">${s.total ? `${s.total} solved &middot; ${acc}% accuracy` : 'Not started'}</div>
+        ${s.games.total ? `<div class="dash-stat">In the games: ${s.games.correct} of ${s.games.total} right</div>` : ''}
+        <div class="dash-progress-bar"><div class="dash-progress-fill" style="width:${s.total ? s.level * 10 : 0}%;background:${SUBJECT_COLORS[subj]}"></div></div>
       `;
       progEl.appendChild(card);
     }
@@ -908,7 +913,7 @@ function initDashboard() {
 function renderCharts() {
   if (typeof Chart === 'undefined') return;
 
-  const history = State.data.history;
+  const done = State.data.days;
   const today = new Date();
   const days = [];
   const counts = [];
@@ -917,36 +922,36 @@ function renderCharts() {
     d.setDate(d.getDate() - i);
     const key = d.toISOString().slice(0, 10);
     days.push(d.toLocaleDateString(arabic() ? 'ar' : 'en', { weekday: 'short' }));
-    counts.push(history.filter(h => h.date === key).reduce((sum, h) => sum + h.total, 0));
+    counts.push(done[key]?.total || 0);
   }
 
-  const actCanvas = document.getElementById('activity-chart');
+  // A chart with nothing to show gives way to a friendly line
+  const show = (id, any) => { const c = document.getElementById(id); c.hidden = !any; c.nextElementSibling.hidden = any; return any && c; };
+  _activityChart?.destroy(); _accuracyChart?.destroy(); _activityChart = _accuracyChart = null;
+
+  const actCanvas = show('activity-chart', counts.some(Boolean));
   if (actCanvas) {
-    if (_activityChart) _activityChart.destroy();
     _activityChart = new Chart(actCanvas, {
       type: 'bar',
       data: {
         labels: days,
         datasets: [{ label: tr('Problems solved'), data: counts, backgroundColor: '#6c5ce7', borderRadius: 6 }],
       },
-      options: { responsive: true, maintainAspectRatio: false, layout: { padding: { left: arabic() ? 16 : 0 } }, plugins: { legend: { display: false } }, scales: { x: { reverse: arabic() }, y: { position: arabic() ? 'right' : 'left', beginAtZero: true, ticks: { stepSize: 1 } } } },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { left: arabic() ? 16 : 0 } }, plugins: { legend: { display: false } }, scales: { x: { reverse: arabic() }, y: { position: arabic() ? 'right' : 'left', beginAtZero: true, ticks: { stepSize: 1 } } } },
     });
   }
 
-  const recent = history.slice(-10);
-  if (recent.length > 0) {
-    const accCanvas = document.getElementById('accuracy-chart');
-    if (accCanvas) {
-      if (_accuracyChart) _accuracyChart.destroy();
-      _accuracyChart = new Chart(accCanvas, {
-        type: 'line',
-        data: {
-          labels: recent.map((_, i) => `#${i + 1}`),
-          datasets: [{ label: tr('Accuracy %'), data: recent.map(h => Math.round(h.correct / h.total * 100)), borderColor: '#00b894', backgroundColor: 'rgba(0,184,148,0.1)', fill: true, tension: 0.3 }],
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { reverse: arabic() }, y: { position: arabic() ? 'right' : 'left', min: 0, max: 100 } } },
-      });
-    }
+  const recent = Object.keys(done).sort().slice(-10);      // the last ten days he practised
+  const accCanvas = show('accuracy-chart', recent.length > 0);
+  if (accCanvas) {
+    _accuracyChart = new Chart(accCanvas, {
+      type: 'line',
+      data: {
+        labels: recent.map(k => new Date(k + 'T12:00').toLocaleDateString(arabic() ? 'ar' : 'en', { day: 'numeric', month: 'short' })),
+        datasets: [{ label: tr('Accuracy %'), data: recent.map(k => Math.round(done[k].correct / done[k].total * 100)), clip: false, pointRadius: 6, pointBackgroundColor: '#00b894', borderColor: '#00b894', backgroundColor: 'rgba(0,184,148,0.1)', fill: true, tension: 0.3 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { left: arabic() ? 22 : 0, top: 8 } }, plugins: { legend: { display: false } }, scales: { x: { reverse: arabic() }, y: { position: arabic() ? 'right' : 'left', min: 0, max: 100 } } },
+    });
   }
 }
 
