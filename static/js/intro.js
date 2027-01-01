@@ -19,9 +19,9 @@ const SHOW = {
     ['Not right? Try again.', () => row('<b class="no">s ✕</b><b class="yes">d ✓</b>')],
   ],
   stories: [
-    ['Read the story. Then tap Next.', () => row('<u class="line">Sam has a cat.</u>') + row(hit(tr('Next'), 'go wide'))],
-    ['Read the question. Look back at the story.', () => row('<u class="line here">Sam has a cat.</u>') + row('<u class="line">Who has a cat?</u>')],
-    ['Tap the right answer.', () => row('<u class="line">Who has a cat?</u>') + row('<b class="wide">Meg</b>', hit('Sam', 'wide'))],
+    ['Read the story. Then tap Next.', () => row('<u class="line">Omar has a cat.</u>') + row(hit(tr('Next'), 'go wide'))],
+    ['Read the question. Look back at the story.', () => row('<u class="line here">Omar has a cat.</u>') + row('<u class="line">Who has a cat?</u>')],
+    ['Tap the right answer.', () => row('<u class="line">Who has a cat?</u>') + row('<b class="wide">Amal</b>', hit('Omar', 'wide'))],
   ],
   range: [
     ['Work out the sum.', () => row('<u>2 + 1 = ?</u>')],
