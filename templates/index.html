@@ -6,7 +6,7 @@
   <title>Kumon Math</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Baloo+Bhaijaan+2:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -21,6 +21,7 @@
       <a href="#dashboard" class="nav-link" data-page="dashboard">Dashboard</a>
       <a href="#achievements" class="nav-link" data-page="achievements">Achievements</a>
       <a href="{{ url_for('games') }}" class="nav-link nav-link-games">Games</a>
+      <button class="lang-btn" id="lang" lang="ar" data-raw>العربية</button>
     </div>
     <div class="nav-streak" aria-label="Daily streak">
       🔥 <span id="daily-streak">0</span> day streak
@@ -96,10 +97,10 @@
         <div class="stat-chip">📝 <span id="practice-total">0</span></div>
       </div>
       <div class="practice-area">
-        <div id="problem-display" class="problem-display" aria-live="polite"></div>
-        <div id="answer-display" class="answer-display" aria-live="polite">&nbsp;</div>
-        <div id="feedback" class="feedback" aria-live="assertive"></div>
-        <div class="number-pad" role="group" aria-label="Number pad">
+        <div id="problem-display" class="problem-display" dir="ltr" aria-live="polite"></div>
+        <div id="answer-display" class="answer-display" dir="ltr" aria-live="polite">&nbsp;</div>
+        <div id="feedback" class="feedback" dir="auto" aria-live="assertive"></div>
+        <div class="number-pad" dir="ltr" role="group" aria-label="Number pad">
           <button class="num-btn" data-key="1">1</button>
           <button class="num-btn" data-key="2">2</button>
           <button class="num-btn" data-key="3">3</button>
@@ -143,13 +144,13 @@
         <div class="ws-progress-bar">
           <div id="ws-progress-fill" class="ws-progress-fill" style="width:0%"></div>
         </div>
-        <span id="ws-progress-text" class="ws-progress-label">0 / 10</span>
+        <span id="ws-progress-text" class="ws-progress-label" dir="ltr">0 / 10</span>
       </div>
       <div class="practice-area">
-        <div id="ws-problem-display" class="problem-display" aria-live="polite"></div>
-        <div id="ws-answer-display" class="answer-display" aria-live="polite">&nbsp;</div>
-        <div id="ws-feedback" class="feedback" aria-live="assertive"></div>
-        <div class="number-pad" role="group" aria-label="Number pad">
+        <div id="ws-problem-display" class="problem-display" dir="ltr" aria-live="polite"></div>
+        <div id="ws-answer-display" class="answer-display" dir="ltr" aria-live="polite">&nbsp;</div>
+        <div id="ws-feedback" class="feedback" dir="auto" aria-live="assertive"></div>
+        <div class="number-pad" dir="ltr" role="group" aria-label="Number pad">
           <button class="ws-num-btn num-btn" data-key="1">1</button>
           <button class="ws-num-btn num-btn" data-key="2">2</button>
           <button class="ws-num-btn num-btn" data-key="3">3</button>
@@ -173,7 +174,7 @@
         <div id="result-stars" class="stars-display" aria-label="Star rating"></div>
         <div class="result-stats">
           <div class="result-stat-card">
-            <div class="value" id="result-score">0/0</div>
+            <div class="value" id="result-score" dir="ltr">0/0</div>
             <div class="label">Score</div>
           </div>
           <div class="result-stat-card">
@@ -234,7 +235,7 @@
     <!-- Achievements -->
     <section id="achievements" class="section hidden">
       <button class="btn btn-back" onclick="location.hash='#home'">← Back</button>
-      <h2>Achievements <span id="achievements-count" class="badge-count"></span></h2>
+      <h2>Achievements <span id="achievements-count" dir="ltr" class="badge-count"></span></h2>
       <div id="achievements-grid" class="achievements-grid"></div>
     </section>
 
@@ -244,6 +245,6 @@
   <div id="toast-container" aria-live="polite"></div>
 
   <script src="{{ url_for('static', filename='js/chart.umd.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

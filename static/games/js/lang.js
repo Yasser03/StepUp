@@ -1,10 +1,15 @@
 // English and Arabic. English text in the code is the key; Arabic lives here.
 // tr() looks up the whole text, then the patterns, then goes sentence by sentence.
 // Sums keep the worksheet form (3 + 4 = ?), so they always run left to right.
-import { store } from './store.js';
+// The Kumon Math pages share this file and the chosen language, and add their own words with addWords().
+const KEY = 'kumon_language';
+const chosen = () => {
+  try { return localStorage.getItem(KEY) || JSON.parse(localStorage.getItem('block_valley_v1') || '{}').lang || 'en'; } catch { return 'en'; }   // the games kept it in their own save at first
+};
+let lang = chosen();
 
 const ltr = t => `\u2066${t}\u2069`;
-const count = (n, one, two, few, many) => (+n === 1 ? one : +n === 2 ? two : `${n} ${n % 100 >= 3 && n % 100 <= 10 ? few : many}`);
+export const count = (n, one, two, few, many) => (+n === 1 ? one : +n === 2 ? two : `${n} ${n % 100 >= 3 && n % 100 <= 10 ? few : many}`);
 const coins = n => count(n, 'عملة واحدة', 'عملتان', 'عملات', 'عملة');
 const mins = n => count(n, 'دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة');
 const times = n => count(n, 'مرة واحدة', 'مرتين', 'مرات', 'مرة');
@@ -102,7 +107,14 @@ const RULES = [
 
 export const missing = new Set();       // English text that has no Arabic yet; tests expect this to stay empty
 const seen = new Map();
-export const arabic = () => store.lang === 'ar';
+export const arabic = () => lang === 'ar';
+export function toggleLanguage() {
+  lang = arabic() ? 'en' : 'ar';
+  try { localStorage.setItem(KEY, lang); } catch { /* private mode: lasts until the page closes */ }
+}
+export function addWords(words, rules) { Object.assign(AR, words); RULES.unshift(...rules); }
+// Going back to a page the browser kept in memory: load it again if the language changed meanwhile
+addEventListener('pageshow', e => { if (e.persisted && chosen() !== lang) location.reload(); });
 
 const find = t => {
   if (Object.hasOwn(AR, t)) return AR[t];
@@ -110,7 +122,8 @@ const find = t => {
   return null;
 };
 export function tr(text) {
-  if (!arabic() || !/[A-Za-z]/.test(text)) return text;
+  if (!arabic()) return text;
+  if (!/[A-Za-z]/.test(text)) return AR[text.trim()] ?? text;
   if (seen.has(text)) return seen.get(text);
   const t = text.trim();
   let out = find(t);
@@ -143,10 +156,11 @@ export function localize(root) {
 }
 
 // Apply the chosen language to the whole page
+const TITLE = document.title;
 export async function useLanguage() {
   const ar = arabic(), root = document.documentElement;
   root.lang = ar ? 'ar' : 'en'; root.dir = ar ? 'rtl' : 'ltr';
-  document.title = tr('Block Valley'); localize(document.body);
+  document.title = tr(TITLE); localize(document.body);
   // Signs painted on the ground need the Arabic letters loaded first
   if (ar) try { await Promise.race([document.fonts.load('700 92px "Baloo Bhaijaan 2"', 'أمام'), new Promise(r => setTimeout(r, 2000))]); } catch { /* the phone's own font is fine */ }
 }

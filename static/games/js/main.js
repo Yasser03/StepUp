@@ -2,7 +2,7 @@
 import { THREE, box, makeScene, makeAnimal, makeRobot, makeTree, makeRock, makeFlower, makeCloud, brickTexture, walkPose, frame, ANIMALS, RARITY, HATS, animalInfo, makeTrophy } from './voxel.js';
 import { store, save, msLeft, addPlay, addBonus, playedMinutes, addCoins, setStars, starsFor } from './store.js';
 import { sfx, speak, noArabicVoice } from './sound.js';
-import { tr, arabic, localize, useLanguage, sumHTML, missing } from './lang.js';
+import { tr, arabic, localize, useLanguage, sumHTML, missing, toggleLanguage } from './lang.js';
 import { Range, LEVELS as RANGE } from './range.js';
 import { Robo, LEVELS as ROBO } from './robot.js';
 import { Builder, LEVELS as BUILD } from './builder.js';
@@ -202,7 +202,7 @@ $('cards').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { sfx
 $('open-animals').onclick = () => { sfx.tap(); animalBook(); };
 $('open-parents').onclick = () => { sfx.tap(); parentGate(); };
 $('sound').onclick = () => { store.sound = !store.sound; save(); showHub(); sfx.tap(); };
-$('lang').onclick = async () => { store.lang = arabic() ? 'en' : 'ar'; save(); sfx.tap(); showHub(); useLanguage(); speak('Welcome to Block Valley!'); valley.layout(); };
+$('lang').onclick = async () => { toggleLanguage(); sfx.tap(); showHub(); useLanguage(); speak('Welcome to Block Valley!'); valley.layout(); };
 
 // ----- Touch, mouse and keys -----
 let grab = null;

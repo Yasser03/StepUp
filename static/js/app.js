@@ -1,4 +1,6 @@
 // ===== Kumon Math Learning App =====
+import { tr, arabic, localize, useLanguage, toggleLanguage, missing } from '../games/js/lang.js';
+import './arabic.js';
 
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -197,6 +199,7 @@ const Toast = {
     const el = document.createElement('div');
     el.className = `toast toast-${type}`;
     el.textContent = message;
+    localize(el);
     container.appendChild(el);
     requestAnimationFrame(() => el.classList.add('toast-visible'));
     setTimeout(() => {
@@ -398,6 +401,7 @@ const Router = {
     });
 
     updateStreakDisplay();
+    localize(document.body);
   },
   showSection(id) {
     document.querySelectorAll('.section').forEach(s => {
@@ -565,6 +569,7 @@ function showWorksheetSetup(subject, level) {
   const lvlEl = document.getElementById('ws-setup-level');
   if (subEl) subEl.textContent = subject.charAt(0).toUpperCase() + subject.slice(1);
   if (lvlEl) lvlEl.textContent = `Level ${level}`;
+  localize(overlay);
   overlay.classList.remove('hidden');
   overlay.classList.add('active');
 
@@ -739,7 +744,7 @@ function initResults() {
       row.className = 'result-row' + (ans.correct ? ' correct' : ' wrong');
       row.innerHTML = `
         <span class="result-icon">${ans.correct ? '\u2713' : '\u2717'}</span>
-        <span class="result-problem">${p.display} = ${ans.userAnswer}</span>
+        <span class="result-problem" dir="ltr">${p.display} = ${ans.userAnswer}</span>
         ${!ans.correct ? `<span class="result-answer">(${p.answer})</span>` : ''}
       `;
       listEl.appendChild(row);
@@ -783,7 +788,7 @@ function initDashboard() {
       const acc = s.total > 0 ? Math.round(s.correct / s.total * 100) : 0;
       const card = document.createElement('div');
       card.className = 'dash-subject-card';
-      card.style.borderLeftColor = SUBJECT_COLORS[subj];
+      card.style.borderInlineStartColor = SUBJECT_COLORS[subj];
       card.innerHTML = `
         <h4>${subj.charAt(0).toUpperCase() + subj.slice(1)}</h4>
         <div class="dash-stat">Level <strong>${s.level}</strong></div>
@@ -808,7 +813,7 @@ function renderCharts() {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
     const key = d.toISOString().slice(0, 10);
-    days.push(d.toLocaleDateString('en', { weekday: 'short' }));
+    days.push(d.toLocaleDateString(arabic() ? 'ar' : 'en', { weekday: 'short' }));
     counts.push(history.filter(h => h.date === key).reduce((sum, h) => sum + h.total, 0));
   }
 
@@ -819,9 +824,9 @@ function renderCharts() {
       type: 'bar',
       data: {
         labels: days,
-        datasets: [{ label: 'Problems solved', data: counts, backgroundColor: '#6c5ce7', borderRadius: 6 }],
+        datasets: [{ label: tr('Problems solved'), data: counts, backgroundColor: '#6c5ce7', borderRadius: 6 }],
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } },
+      options: { responsive: true, maintainAspectRatio: false, layout: { padding: { left: arabic() ? 16 : 0 } }, plugins: { legend: { display: false } }, scales: { x: { reverse: arabic() }, y: { position: arabic() ? 'right' : 'left', beginAtZero: true, ticks: { stepSize: 1 } } } },
     });
   }
 
@@ -834,9 +839,9 @@ function renderCharts() {
         type: 'line',
         data: {
           labels: recent.map((_, i) => `#${i + 1}`),
-          datasets: [{ label: 'Accuracy %', data: recent.map(h => Math.round(h.correct / h.total * 100)), borderColor: '#00b894', backgroundColor: 'rgba(0,184,148,0.1)', fill: true, tension: 0.3 }],
+          datasets: [{ label: tr('Accuracy %'), data: recent.map(h => Math.round(h.correct / h.total * 100)), borderColor: '#00b894', backgroundColor: 'rgba(0,184,148,0.1)', fill: true, tension: 0.3 }],
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100 } } },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { reverse: arabic() }, y: { position: arabic() ? 'right' : 'left', min: 0, max: 100 } } },
       });
     }
   }
@@ -879,6 +884,7 @@ function showFeedback(id, correct, msg) {
   if (!el) return;
   el.className = 'feedback ' + (correct ? 'feedback-correct' : 'feedback-wrong');
   el.textContent = msg;
+  localize(el);
 }
 
 function clearFeedback(id) {
@@ -956,7 +962,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Practice number pad
-  document.querySelectorAll('.num-btn').forEach(btn => {
+  document.querySelectorAll('.num-btn:not(.ws-num-btn)').forEach(btn => {
     btn.addEventListener('click', () => handleNumInput(btn.dataset.key, 'practice'));
   });
 
@@ -1015,6 +1021,22 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+
+  // English or Arabic, shared with the games
+  const langBtn = document.getElementById('lang');
+  const showLanguage = () => {
+    langBtn.textContent = arabic() ? 'English' : 'العربية';
+    langBtn.lang = arabic() ? 'en' : 'ar';
+    useLanguage();
+  };
+  langBtn.addEventListener('click', () => {
+    Sound.playClick();
+    toggleLanguage();
+    showLanguage();
+    if (location.hash === '#dashboard') renderCharts();
+  });
+  showLanguage();
+  window.kumonMath = { missing };   // lists any text without Arabic, handy in the console
 
   // Router
   window.addEventListener('hashchange', () => Router.handleRoute());

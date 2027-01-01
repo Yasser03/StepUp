@@ -40,7 +40,7 @@ html {
 }
 
 body {
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Nunito', 'Baloo Bhaijaan 2', sans-serif;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -49,7 +49,7 @@ body {
 }
 
 h1, h2, h3, h4 {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-weight: 600;
   line-height: 1.2;
 }
@@ -75,7 +75,7 @@ h1, h2, h3, h4 {
 }
 
 .nav-logo {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 1.4rem;
   color: var(--primary);
   display: flex;
@@ -105,7 +105,7 @@ h1, h2, h3, h4 {
   transition: var(--transition);
   border: none;
   background: transparent;
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Nunito', 'Baloo Bhaijaan 2', sans-serif;
 }
 
 .nav-link:hover {
@@ -180,7 +180,7 @@ h1, h2, h3, h4 {
   padding: 1.5rem;
   cursor: pointer;
   transition: var(--transition);
-  border-left: 5px solid transparent;
+  border-inline-start: 5px solid transparent;
   position: relative;
   overflow: hidden;
 }
@@ -204,28 +204,28 @@ h1, h2, h3, h4 {
 }
 
 .subject-card[data-subject="addition"] {
-  border-left-color: var(--addition);
+  border-inline-start-color: var(--addition);
 }
 .subject-card[data-subject="addition"]::after {
   background: var(--addition);
 }
 
 .subject-card[data-subject="subtraction"] {
-  border-left-color: var(--subtraction);
+  border-inline-start-color: var(--subtraction);
 }
 .subject-card[data-subject="subtraction"]::after {
   background: var(--subtraction);
 }
 
 .subject-card[data-subject="multiplication"] {
-  border-left-color: var(--multiplication);
+  border-inline-start-color: var(--multiplication);
 }
 .subject-card[data-subject="multiplication"]::after {
   background: var(--multiplication);
 }
 
 .subject-card[data-subject="division"] {
-  border-left-color: var(--division);
+  border-inline-start-color: var(--division);
 }
 .subject-card[data-subject="division"]::after {
   background: var(--division);
@@ -244,7 +244,7 @@ h1, h2, h3, h4 {
 }
 
 .card-title {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 1.25rem;
 }
 
@@ -326,7 +326,7 @@ h1, h2, h3, h4 {
   content: '\2713';
   position: absolute;
   top: 4px;
-  right: 6px;
+  inset-inline-end: 6px;
   font-size: 0.75rem;
   color: var(--success);
   font-weight: 800;
@@ -343,7 +343,7 @@ h1, h2, h3, h4 {
 }
 
 .level-number {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 1.6rem;
   color: var(--primary);
 }
@@ -376,7 +376,7 @@ h1, h2, h3, h4 {
   border: 2px solid var(--primary);
   background: transparent;
   color: var(--primary);
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Nunito', 'Baloo Bhaijaan 2', sans-serif;
   font-weight: 700;
   font-size: 0.9rem;
   cursor: pointer;
@@ -437,19 +437,19 @@ h1, h2, h3, h4 {
 }
 
 .operand, .prob-a, .prob-b {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 3.2rem;
   color: var(--text);
 }
 
 .operator, .prob-op {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 2.4rem;
   color: var(--primary);
 }
 
 .equals-sign, .prob-eq {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 2.4rem;
   color: var(--text-light);
 }
@@ -464,7 +464,7 @@ h1, h2, h3, h4 {
 }
 
 .answer-display, #answer-display, #ws-answer-display {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 3rem;
   min-width: 120px;
   min-height: 60px;
@@ -498,7 +498,7 @@ h1, h2, h3, h4 {
   border: none;
   background: var(--bg-card);
   box-shadow: var(--shadow);
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 1.4rem;
   color: var(--text);
   cursor: pointer;
@@ -635,7 +635,7 @@ h1, h2, h3, h4 {
   border-radius: 25px;
   border: 2px solid var(--silver);
   background: transparent;
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Nunito', 'Baloo Bhaijaan 2', sans-serif;
   font-weight: 700;
   font-size: 0.95rem;
   color: var(--text);
@@ -647,6 +647,7 @@ h1, h2, h3, h4 {
   border-color: var(--primary-light);
 }
 
+.size-btn.active,
 .size-btn.selected {
   border-color: var(--primary);
   background: var(--primary);
@@ -692,7 +693,7 @@ h1, h2, h3, h4 {
 }
 
 .result-stat-card .value {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 1.5rem;
   color: var(--primary);
 }
@@ -725,7 +726,7 @@ h1, h2, h3, h4 {
 }
 
 .result-problems {
-  text-align: left;
+  text-align: start;
   margin-bottom: 1.5rem;
 }
 
@@ -741,12 +742,12 @@ h1, h2, h3, h4 {
 
 .result-problem.correct {
   background: #f0faf6;
-  border-left: 3px solid var(--success);
+  border-inline-start: 3px solid var(--success);
 }
 
 .result-problem.incorrect {
   background: #fef5f5;
-  border-left: 3px solid var(--error);
+  border-inline-start: 3px solid var(--error);
 }
 
 .result-problem .icon {
@@ -786,7 +787,7 @@ h1, h2, h3, h4 {
 }
 
 .stat-card .stat-value {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 1.8rem;
   color: var(--primary);
 }
@@ -934,7 +935,7 @@ h1, h2, h3, h4 {
 }
 
 .achievement-name {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 0.85rem;
   margin-bottom: 0.15rem;
 }
@@ -951,7 +952,7 @@ h1, h2, h3, h4 {
   gap: 0.4rem;
   padding: 0.65rem 1.4rem;
   border-radius: var(--radius-sm);
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Nunito', 'Baloo Bhaijaan 2', sans-serif;
   font-weight: 700;
   font-size: 0.9rem;
   cursor: pointer;
@@ -1133,7 +1134,7 @@ h1, h2, h3, h4 {
 }
 
 .level-btn .level-num {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 1.6rem;
   color: var(--primary);
 }
@@ -1150,7 +1151,7 @@ h1, h2, h3, h4 {
 .level-btn .level-check {
   position: absolute;
   top: 4px;
-  right: 6px;
+  inset-inline-end: 6px;
   font-size: 0.75rem;
   color: var(--success);
   font-weight: 800;
@@ -1178,12 +1179,12 @@ h1, h2, h3, h4 {
 
 .result-row.correct {
   background: #f0faf6;
-  border-left: 3px solid var(--success);
+  border-inline-start: 3px solid var(--success);
 }
 
 .result-row.wrong {
   background: #fef5f5;
-  border-left: 3px solid var(--error);
+  border-inline-start: 3px solid var(--error);
 }
 
 .result-row .result-icon {
@@ -1193,7 +1194,7 @@ h1, h2, h3, h4 {
 
 .result-row.correct .result-icon { color: var(--success); }
 .result-row.wrong .result-icon { color: var(--error); }
-.result-row .result-answer { color: var(--error); font-size: 0.8rem; margin-left: auto; }
+.result-row .result-answer { color: var(--error); font-size: 0.8rem; margin-inline-start: auto; }
 
 /* ===== Result stars (JS-generated) ===== */
 .result-star {
@@ -1218,11 +1219,11 @@ h1, h2, h3, h4 {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 1.25rem;
-  border-left: 4px solid var(--primary);
+  border-inline-start: 4px solid var(--primary);
 }
 
 .dash-subject-card h4 {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif;
   font-size: 1rem;
   margin-bottom: 0.4rem;
 }
@@ -1267,9 +1268,9 @@ h1, h2, h3, h4 {
   transform: translateX(0);
 }
 
-.toast-success { border-left: 4px solid var(--success); }
-.toast-achievement { border-left: 4px solid var(--gold); }
-.toast-info { border-left: 4px solid var(--subtraction); }
+.toast-success { border-inline-start: 4px solid var(--success); }
+.toast-achievement { border-inline-start: 4px solid var(--gold); }
+.toast-info { border-inline-start: 4px solid var(--subtraction); }
 
 /* ===== Achievement unlocked (JS class) ===== */
 .achievement-card.unlocked {
@@ -1393,19 +1394,30 @@ h1, h2, h3, h4 {
 }
 
 /* ===== Block Valley link ===== */
-.games-banner { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding-right: 1.25rem; border-radius: var(--radius); overflow: hidden; background: #1d2a5b; color: #fff; text-decoration: none; box-shadow: var(--shadow); transition: var(--transition); }
+.games-banner { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding-inline-end: 1.25rem; border-radius: var(--radius); overflow: hidden; background: #1d2a5b; color: #fff; text-decoration: none; box-shadow: var(--shadow); transition: var(--transition); }
 .games-banner:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
 .games-banner:focus-visible { outline: 4px solid #ffd02b; outline-offset: 3px; }
 .games-banner img { width: 42%; height: 132px; object-fit: cover; flex: none; }
 .games-banner span { flex: 1; line-height: 1.35; font-weight: 700; }
-.games-banner strong { display: block; font-family: 'Fredoka', sans-serif; font-size: 1.4rem; font-weight: 600; }
-.games-banner b { font-family: 'Fredoka', sans-serif; font-weight: 600; background: #ffd02b; color: #1d2a5b; padding: 0.55rem 1.2rem; border-radius: 12px; box-shadow: 0 4px 0 #c98f00; }
+.games-banner strong { display: block; font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif; font-size: 1.4rem; font-weight: 600; }
+.games-banner b { font-family: 'Fredoka', 'Baloo Bhaijaan 2', sans-serif; font-weight: 600; background: #ffd02b; color: #1d2a5b; padding: 0.55rem 1.2rem; border-radius: 12px; box-shadow: 0 4px 0 #c98f00; }
 @media (max-width: 480px) {
   .games-banner { flex-wrap: wrap; padding: 0 0 0.9rem; gap: 0.75rem; }
   .games-banner img { width: 100%; height: 120px; }
-  .games-banner span { padding-left: 1rem; }
-  .games-banner b { margin-right: 1rem; }
+  .games-banner span { padding-inline-start: 1rem; }
+  .games-banner b { margin-inline-end: 1rem; }
 }
 @media (max-width: 480px) {
   .navbar .logo-text, .navbar .nav-streak { display: none; }  /* the streak is also on the dashboard */
 }
+
+/* ===== English / Arabic ===== */
+.nav-links { align-items: center; }
+.lang-btn { min-height: 36px; padding: 0 0.8rem; border: 0; border-radius: 20px; background: #1d2a5b; color: #fff; font: 700 0.85rem/1 'Nunito', 'Baloo Bhaijaan 2', sans-serif; cursor: pointer; white-space: nowrap; }
+.lang-btn:focus-visible { outline: 3px solid #ffd02b; outline-offset: 2px; }
+[lang=ar] h1, [lang=ar] h2, [lang=ar] h3, [lang=ar] h4 { line-height: 1.4; }
+[lang=ar] .subject-card, [lang=ar] .level-btn { font-family: 'Nunito', 'Baloo Bhaijaan 2', sans-serif; }
+.nav-link { white-space: nowrap; }
+@media (max-width: 480px) { .navbar { padding: 0 0.5rem; } .nav-links { gap: 0.1rem; } .nav-link { padding: 0.3rem 0.4rem; } .lang-btn { padding: 0 0.6rem; font-size: 0.76rem; } }
+@media (max-width: 420px) { .navbar { justify-content: center; } .nav-logo { display: none; } }  /* Home does the same */
+@media (max-width: 340px) { .nav-link { font-size: 0.66rem; padding: 0.3rem 0.25rem; } .lang-btn { padding: 0 0.45rem; } }
