@@ -97,10 +97,19 @@ export function createEnglish(app) {
   const ask = auto => {
     const q = round?.q;
     if (!q || $('en-play').hidden) return;
+    if (q.pic === '👂' && !app.hears()) { flash(q); return; }
     // He reads the story himself first. A tap reads the line to him
     if (q.page) { if (auto !== true) app.say(null, 0, { en: q.page }); else app.say(null, 0, ...(round.opened ? [] : ['Read the story.', 'Then tap Next.'])); round.opened = true; }
     else if (q.story) app.say(null, 0, { en: q.question });
     else app.say(null, 0, q.ask, ...(q.word || q.hint ? [{ en: q.word || q.hint }] : []));
+  };
+
+  // A listening question with the sound off: the word shows for a moment instead. A tap shows it again
+  let hide;
+  const flash = q => {
+    clearTimeout(hide); $('en-ask').textContent = 'Look quickly and find the word.'; localize($('en-ask'));
+    $('en-pic').textContent = q.word; $('en-pic').className = 'en-pic en-big';
+    hide = setTimeout(() => { if (round?.q === q) { $('en-pic').textContent = '👀'; $('en-pic').className = 'en-pic'; } }, 1600);
   };
 
   function start(subject, level) {

@@ -2,6 +2,7 @@
 import { THREE, box, makeScene, makeAnimal, makeRobot, makeTree, makeRock, makeFlower, makeCloud, brickTexture, walkPose, frame, ANIMALS, RARITY, HATS, animalInfo, makeTrophy } from './voxel.js';
 import { store, save, msLeft, addPlay, addBonus, playedMinutes, addCoins, setStars, starsFor } from './store.js';
 import { sfx, speak, noArabicVoice } from './sound.js';
+import { firstTime, showHow } from '../../js/intro.js';
 import { tr, arabic, localize, useLanguage, sumHTML, missing, toggleLanguage } from './lang.js';
 import { Range, LEVELS as RANGE } from './range.js';
 import { Robo, LEVELS as ROBO } from './robot.js';
@@ -17,6 +18,9 @@ const GAMES = [
   { id: 'build', name: 'Blueprint Builder', skill: 'Think in 3D', make: Builder, levels: BUILD, c: '#ff9a5c', d: '#c25a1c', how: 'Look at the picture. Build the same shape with blocks.' },
   { id: 'hop', name: 'Word Hop', skill: 'Letters and words', make: Hop, levels: HOP, c: '#8fe36b', d: '#4b9a2c', how: 'Help the frog cross the water. Listen, then tap the right letter or word.' },
 ];
+// Ignore anything in the save that this version does not know
+store.animals = store.animals.filter(id => ANIMALS.some(a => a.id === id));
+for (const id in store.hats) if (!HATS.some(h => h.id === store.hats[id])) delete store.hats[id];
 const wordHTML = t => `<bdi dir="ltr" lang="en" data-raw>${t}</bdi>`;       // English words stay in English
 const star = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}"><path d="M12 2l3 6.6 7.1.8-5.300 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L1.900 9.400 9 8.600z" stroke-linejoin="round"/></svg>`;
 const stars = n => `<div class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map(i => star(i <= n)).join('')}</div>`;
@@ -129,8 +133,8 @@ function levelMenu(g) {
   open(`<h2>${g.name}</h2><p>${g.how}</p><div class="lv">${g.levels.map((l, i) => {
     const ready = l.rounds || l.maps || l.plans;
     return `<button data-l="${i}" ${ready ? '' : 'disabled'}><b>${i + 1}</b>${l.name}${ready ? stars(starsFor(g.id, i + 1)) : '<span>Coming soon</span>'}</button>`;
-  }).join('')}</div><div class="row"><button class="soft" data-x>Back</button></div>`);
-  speak(g.how); on('[data-x]', () => dlg.close()); on('[data-l]', b => start(g, +b.dataset.l));
+  }).join('')}</div><div class="row"><button class="soft" data-x>Back</button><button class="soft" data-how>Show me how</button></div>`);
+  speak(g.how); on('[data-x]', () => dlg.close()); on('[data-how]', () => showHow(g.id)); on('[data-l]', b => start(g, +b.dataset.l));
 }
 
 function animalBook() {
@@ -167,7 +171,7 @@ function parents() {
     <p style="margin-top:8px">Played today: ${playedMinutes()} min. When time runs out, a level in progress can still be finished. Then the valley sleeps until tomorrow.</p><button class="soft" data-b style="min-height:46px;border-radius:12px;padding:0 16px">Give 10 more minutes today</button>
     <h3>Sums in Animal Range</h3><p>${L.answers ? `${L.right} of ${L.answers} right first time.` : 'No sums answered yet.'}${tricky.length ? ` <span>Worth practising:</span> ${tricky.map(t => sumHTML(t[0])).join(' &nbsp; ')}` : ''}</p>
     <h3>Words in Word Hop</h3><p>${W.answers ? `${W.right} of ${W.answers} right first time.` : 'No words answered yet.'}${hard.length ? ` <span>Worth practising:</span> ${hard.map(t => wordHTML(t[0])).join(' &nbsp; ')}` : ''}</p>
-    <h3>What each game trains</h3><p>Animal Range: mental maths. These answers also count in the Sullam dashboard.<br>Robo Rescue: planning, order and fixing mistakes, the basis of coding.<br>Blueprint Builder: spatial thinking.<br>Word Hop: letter sounds, spelling, rhymes and reading.</p><p>Progress is saved in this browser only.</p>${arabic() && noArabicVoice() ? '<p>No Arabic voice was found on this device. You can add one in the text-to-speech settings.</p>' : ''}
+    <h3>What each game trains</h3><p>Animal Range: mental maths. These answers also count in the Sullam dashboard.<br>Robo Rescue: planning, order and fixing mistakes, the basis of coding.<br>Blueprint Builder: spatial thinking.<br>Word Hop: letter sounds, spelling, rhymes and reading.</p><p>Progress is saved in this browser only.</p><p><a href="/#parents">Move it to another device, and more for parents</a></p>${arabic() && noArabicVoice() ? '<p>No Arabic voice was found on this device. You can add one in the text-to-speech settings.</p>' : ''}
     <div class="row"><button class="main" data-x>Done</button></div>`);
   on('[data-x]', () => { dlg.close(); showHub(); });
   on('[data-m]', b => { store.limit = +b.dataset.m; save(); parents(); }); on('[data-b]', () => { addBonus(10); parents(); });
@@ -197,6 +201,9 @@ const ctx = {
 };
 function start(g, level) {
   if (dlg.open) dlg.close();
+  firstTime(g.id, g.levels.some((_, i) => starsFor(g.id, i + 1)), () => begin(g, level));
+}
+function begin(g, level) {
   if (history.state?.g !== g.id) history.pushState({ g: g.id }, '', '#' + g.id);
   hub.hidden = true; play.hidden = false; $('say').classList.remove('on');
   current = { g, level }; game?.dispose(); game = new g.make(ctx, level); localize($('ui')); game.layout(); canvas.focus({ preventScroll: true });

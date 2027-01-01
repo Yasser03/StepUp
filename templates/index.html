@@ -6,9 +6,8 @@
   <title>Sullam</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo.svg') }}">
   <script src="{{ url_for('static', filename='js/move.js') }}"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Andika:wght@400;700&family=Nunito:wght@400;600;700;800&family=Baloo+Bhaijaan+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/intro.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -118,6 +117,7 @@
         <button class="mode-btn" data-mode="worksheet">Worksheet</button>
       </div>
       <div id="level-grid" class="level-grid"></div>
+      <button id="how-btn" class="how-btn">Show me how</button>
       <a id="record-link" class="record-link" href="#record" hidden><b>For parents</b> <span>Record the letter sounds in your own voice</span></a>
     </section>
 
@@ -332,6 +332,74 @@
       </div>
     </section>
 
+    <!-- For parents -->
+    <section id="parents" class="section hidden for-parents">
+      <button class="btn btn-back" onclick="location.hash='#home'">← Back</button>
+      <h2>For parents</h2>
+      <p>Sullam means ladder. Children climb in small steps, with 10 levels in every subject.</p>
+
+      <h3>Save and move progress</h3>
+      <p>Progress is saved on this device by itself. To carry on with another phone or laptop, send yourself a progress link and open it there.</p>
+      <div class="move-row"><button id="move-send" class="btn btn-primary">Send a progress link</button><button id="move-copy" class="btn btn-secondary">Copy the link</button></div>
+      <p id="move-note" class="move-note" role="status"></p>
+      <textarea id="move-text" dir="ltr" readonly hidden aria-label="Progress link"></textarea>
+      <ul>
+        <li>Opening a link only adds progress. Nothing on that device is lost.</li>
+        <li>The devices do not stay in step by themselves. Send a new link each time your child changes device.</li>
+        <li>Keep a link as a spare copy. If the browser's data is cleared, it brings everything back.</li>
+        <li>Anyone with the link can see the scores in it, so send it only to yourself.</li>
+        <li>Voice recordings are not in the link. Record them again on the new device.</li>
+      </ul>
+
+      <h3>See how your child is doing</h3>
+      <ul>
+        <li><a href="#dashboard">Dashboard</a> <span>Levels, accuracy, and what was done each day.</span></li>
+        <li><a href="{{ url_for('games') }}">Block Valley</a> <span>Tap Parents there to set the daily play time and see the tricky sums and words.</span></li>
+      </ul>
+
+      <h3>Where to start</h3>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Subject</th><th scope="col">Levels</th><th scope="col">Ages</th></tr></thead><tbody>
+<tr><th scope="row"><span>Addition</span>, <span>Subtraction</span></th><td dir="ltr">1–5</td><td dir="ltr">4–6</td></tr>
+<tr><th scope="row"><span>Addition</span>, <span>Subtraction</span></th><td dir="ltr">6–8</td><td dir="ltr">6–7</td></tr>
+<tr><th scope="row"><span>Addition</span>, <span>Subtraction</span></th><td dir="ltr">9–10</td><td dir="ltr">7–8</td></tr>
+<tr><th scope="row"><span>Multiplication</span>, <span>Division</span></th><td dir="ltr">1–2</td><td dir="ltr">6–7</td></tr>
+<tr><th scope="row"><span>Multiplication</span>, <span>Division</span></th><td dir="ltr">3–5</td><td dir="ltr">7–8</td></tr>
+<tr><th scope="row"><span>Multiplication</span>, <span>Division</span></th><td dir="ltr">6–10</td><td dir="ltr">8–9</td></tr>
+<tr><th scope="row"><span>Letter Sounds</span></th><td dir="ltr">1–10</td><td dir="ltr">4–5</td></tr>
+<tr><th scope="row"><span>First Words</span></th><td dir="ltr">1–10</td><td dir="ltr">4–6</td></tr>
+<tr><th scope="row"><span>Short Sentences</span></th><td dir="ltr">1–10</td><td dir="ltr">5–6</td></tr>
+<tr><th scope="row"><span>Short Stories</span></th><td dir="ltr">1–10</td><td dir="ltr">5–7</td></tr>
+</tbody></table></div>
+      <p class="small-print">This is a rough guide to schools in England, not an official match. Start with a level that feels easy.</p>
+
+      <h3>How to help</h3>
+      <ul>
+        <li>One short round a day is better than a long one each week.</li>
+        <li>Stuck? Wait half a minute before you help.</li>
+        <li>Ask: How do you know? Explaining helps it stick.</li>
+        <li>Praise the trying, not only the right answers.</li>
+      </ul>
+
+      <h3>Privacy</h3>
+      <ul>
+        <li>No accounts and no ads. We never ask for a name, an age or an email.</li>
+        <li>Progress and voice recordings are saved only on this device. Sullam keeps no copy.</li>
+        <li>The reading voice comes from your phone or browser. Some of them make it online, so the words being read may go to the company that makes the voice.</li>
+      </ul>
+    </section>
+
+    <!-- Progress from another device -->
+    <section id="bring" class="section hidden for-parents">
+      <h2>Progress from another device</h2>
+      <div id="bring-ok" hidden>
+        <p class="bring-card"><b>In the link</b> <span id="bring-new" data-raw></span></p>
+        <p class="bring-card"><b>On this device now</b> <span id="bring-now" data-raw></span></p>
+        <p>Add it only if both belong to the same child. Nothing here is lost: the best of both is kept.</p>
+        <div class="move-row"><button id="bring-yes" class="btn btn-primary">Add it to this device</button><button id="bring-no" class="btn btn-secondary">Not now</button></div>
+      </div>
+      <div id="bring-bad" hidden><p>This link is not complete. Please send a new one from the other device.</p><div class="move-row"><button class="btn btn-primary" onclick="location.hash='#home'">Home</button></div></div>
+    </section>
+
     <!-- Achievements -->
     <section id="achievements" class="section hidden">
       <button class="btn btn-back" onclick="location.hash='#home'">← Back</button>
@@ -340,6 +408,8 @@
     </section>
 
   </main>
+
+  <footer id="foot"><p>No accounts. No ads. Progress stays on this device.</p><a href="#parents">For parents</a></footer>
 
   <div id="confetti-container" aria-hidden="true"></div>
   <div id="toast-container" aria-live="polite"></div>

@@ -23,6 +23,14 @@ Sullam (سُلّم, Arabic for "ladder") helps children climb in maths one small
 
 `/games` has four 3D games with five levels each: **Animal Range** (sums), **Robo Rescue** (planning), **Blueprint Builder** (spatial thinking) and **Word Hop** (`static/games/js/hop.js`: first letters, spelling, rhymes, listening and building sentences). Play time is limited each day, and the limit can be changed in the Parents panel.
 
+## Progress, without accounts
+
+Progress is saved only in the browser. To carry on with another device, the For parents page makes a **progress link** (`static/js/progress.js`): the save is packed after the `#`, which browsers never send to a server. Opening it offers to add the progress, keeping whichever side is further ahead. Everything in a link is checked before it is used.
+
+Lesson answers (`total`) and game answers (`games`) are counted apart: subject cards show lessons only, the dashboard shows both, and `days` feeds its charts.
+
+The first time each kind of activity is opened, `static/js/intro.js` shows how it works. "Show me how" plays it again.
+
 ## How it teaches
 
 Each subject moves in small, incremental steps:
@@ -67,7 +75,7 @@ Visit `http://localhost:5000` in your browser.
 - **Backend**: Flask
 - **Frontend**: Vanilla HTML, CSS, JavaScript
 - **Charts**: Chart.js 4.4.1 (bundled)
-- **Fonts**: Fredoka + Nunito (Google Fonts)
+- **Fonts**: Fredoka, Nunito, Andika, Baloo Bhaijaan 2 (in `static/fonts`, OFL), so no page loads anything from another website
 - **Storage**: localStorage (no database required)
 
 ## License

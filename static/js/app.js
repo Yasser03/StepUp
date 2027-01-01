@@ -3,6 +3,8 @@ import { tr, arabic, localize, useLanguage, toggleLanguage, missing } from '../g
 import './arabic.js';
 import { ENGLISH, createEnglish } from './english.js';
 import { say, stop as stopSound, busy, openRecorder, closeRecorder, wireRecorder } from './lettersounds.js';
+import { firstTime, showHow, closeHow } from './intro.js';
+import { progressLink, openLink, addProgress, summary, here } from './progress.js';
 import { speak, hush, speaking, noArabicVoice } from '../games/js/sound.js';
 import { store, setSound, upgrade, countDay } from '../games/js/store.js';
 
@@ -441,9 +443,12 @@ const Router = {
   },
   handleRoute() {
     hush();
+    closeHow();
     English.stop();
     closeRecorder();
     const hash = window.location.hash || '#home';
+    document.getElementById('foot').hidden = !/^#(home|dashboard|achievements|parents)?$/.test(hash);
+    if (hash.startsWith('#progress=')) { bringProgress(hash.slice(10)); return; }
     const parts = hash.slice(1).split('/');
     const page = parts[0] || 'home';
     if (page === 'games') { location.replace('/games'); return; }
@@ -453,9 +458,10 @@ const Router = {
 
     if (page === 'home')         initHome();
     if (page === 'levels')       initLevels(parts[1]);
-    if (page === 'practice')     initPractice(parts[1], parseInt(parts[2]));
-    if (page === 'worksheet')    initWorksheet(parts[1], parseInt(parts[2]));
-    if (page === 'english')      initEnglish(parts[1], parseInt(parts[2]));
+    if (page === 'practice')     howTo(parts[1], () => initPractice(parts[1], parseInt(parts[2])));
+    if (page === 'worksheet')    { if (!_ws.problems.length) { this.navigate('#home'); return; } howTo(parts[1], () => { _ws.startTime = Date.now(); initWorksheet(parts[1], parseInt(parts[2])); }); }
+    if (page === 'english')      howTo(parts[1], () => initEnglish(parts[1], parseInt(parts[2])));
+    if (page === 'bring')        { location.replace('#home'); return; }
     if (page === 'record')       openRecorder();
     if (page === 'results')      initResults();
     if (page === 'dashboard')    initDashboard();
@@ -485,6 +491,44 @@ const Router = {
   },
 };
 
+// ===== First-time help: one for sums, one for English, one for stories =====
+const howKey = subject => (LEVELS[subject] ? 'maths' : subject === 'stories' ? 'stories' : 'english');
+function howTo(subject, go) {
+  if (!ALL_LEVELS[subject]) { Router.navigate('#home'); return; }
+  const key = howKey(subject);
+  firstTime(key, SUBJECTS.some(s => howKey(s) === key && State.subject(s).total > 0), go);
+}
+
+// ===== Progress from another device =====
+async function bringProgress(code) {
+  Router.showSection('bring');
+  const d = await openLink(code), $ = id => document.getElementById(id);
+  $('bring-ok').hidden = !d; $('bring-bad').hidden = Boolean(d);
+  const show = () => { $('bring-new').textContent = summary(d); $('bring-now').textContent = here(); };
+  if (d) {
+    show(); $('lang').addEventListener('click', show);
+    // Start the page again, so that every part of it reads the new save
+    const home = () => { history.replaceState(null, '', '/#home'); location.reload(); };
+    $('bring-yes').onclick = () => { addProgress(d); home(); };
+    $('bring-no').onclick = home;
+  }
+  localize(document.body);
+}
+function wireMoving() {
+  const $ = id => document.getElementById(id), note = t => { $('move-note').textContent = t; localize($('move-note')); };
+  const copy = async () => {
+    const link = await progressLink();
+    try { await navigator.clipboard.writeText(link); note('Copied! Paste it into a message to yourself.'); }
+    catch { $('move-text').hidden = false; $('move-text').value = link; $('move-text').select(); note('Copy this link and send it to yourself.'); }
+  };
+  $('move-copy').onclick = copy;
+  $('move-send').hidden = !navigator.share;
+  $('move-send').onclick = async () => {
+    const url = await progressLink();
+    try { await navigator.share({ title: 'Sullam', url }); } catch (e) { if (e.name !== 'AbortError') copy(); }
+  };
+}
+
 // ===== Home =====
 function initHome() {
   document.querySelectorAll('.subject-card').forEach(card => {
@@ -513,6 +557,7 @@ function initLevels(subject) {
   if (descEl) descEl.textContent = `Choose a level to practice`;
 
   document.querySelector('.mode-toggle').hidden = Boolean(ENGLISH[subject]);
+  document.getElementById('how-btn').onclick = () => showHow(howKey(subject));
   document.getElementById('record-link').hidden = subject !== 'letters';
 
   const grid = document.getElementById('level-grid');
@@ -780,6 +825,7 @@ const English = createEnglish({
   color: s => SUBJECT_COLORS[s],
   go: hash => Router.navigate(hash),
   then: (ms, next) => Voice.then(ms, next),
+  hears: () => store.sound && 'speechSynthesis' in window,
   showing: () => location.hash.startsWith('#english/'),
   record(subject, level, correct) {
     const s = State.subject(subject);
@@ -1155,9 +1201,13 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.sound-toggle').forEach(b => b.addEventListener('click', () => {
     setSound(!store.sound);
     Voice.showButtons();
-    if (store.sound) Voice.ask(); else { stopSound(); hush(); }
+    if (!store.sound) { stopSound(); hush(); }
+    if (store.sound || location.hash.startsWith('#english/words/9')) Voice.ask();
   }));
   wireRecorder();
+  wireMoving();
+  // Ask the browser not to clear the progress when space runs low. Firefox would ask the child, so not there
+  if (State.data.totalProblems && !/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {});
   window.addEventListener('pagehide', () => { hush(); closeRecorder(); });
   Voice.showButtons();
   showLanguage();
