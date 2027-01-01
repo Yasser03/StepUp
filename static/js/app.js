@@ -1,4 +1,4 @@
-// ===== Kumon Math Learning App =====
+// ===== Sullam =====
 import { tr, arabic, localize, useLanguage, toggleLanguage, missing } from '../games/js/lang.js';
 import './arabic.js';
 import { speak, hush, speaking, noArabicVoice } from '../games/js/sound.js';
@@ -111,7 +111,7 @@ const State = {
   _data: null,
   load() {
     try {
-      const raw = localStorage.getItem('kumon_math_state');
+      const raw = localStorage.getItem('sullam_state');
       this._data = raw ? JSON.parse(raw) : DEFAULT_STATE();
     } catch {
       this._data = DEFAULT_STATE();
@@ -124,7 +124,7 @@ const State = {
     if (!this._data.history) this._data.history = [];
   },
   save() {
-    try { localStorage.setItem('kumon_math_state', JSON.stringify(this._data)); } catch {}
+    try { localStorage.setItem('sullam_state', JSON.stringify(this._data)); } catch {}
   },
   get data() { return this._data; },
   subject(name) { return this._data.subjects[name]; },
@@ -1091,7 +1091,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('pagehide', hush);
   Voice.showButtons();
   showLanguage();
-  window.kumonMath = { missing };   // lists any text without Arabic, handy in the console
+  window.sullam = { missing };   // lists any text without Arabic, handy in the console
 
   // Router
   window.addEventListener('hashchange', () => Router.handleRoute());

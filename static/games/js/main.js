@@ -106,7 +106,7 @@ function showHub() {
   $('coins').textContent = store.coins; $('n-animals').textContent = `${store.animals.length}/${ANIMALS.length}`;
   $('sound').textContent = store.sound ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', store.sound);
   $('sleepy').hidden = !night;
-  if (night) $('sleepy').innerHTML = 'The animals are asleep. Great playing today! Come back tomorrow, or <a href="/">do a Kumon worksheet</a>.';
+  if (night) $('sleepy').innerHTML = 'The animals are asleep. Great playing today! Come back tomorrow, or <a href="/">do a worksheet</a>.';
   $('left').textContent = night ? 'Asleep until tomorrow' : `${Math.ceil(msLeft() / 60000)} min of play left today`;
   $('cards').innerHTML = GAMES.map((g, i) => `<button class="card" data-g="${i}" style="--c:${g.c};--d:${g.d}"><img src="${pics[g.id]}" alt=""><strong>${g.name}</strong><span>${g.skill}</span>${stars(g.levels.reduce((best, _, k) => starsFor(g.id, k + 1) || best, 0))}</button>`).join('');
   $('lang').textContent = arabic() ? 'English' : 'العربية'; $('lang').lang = arabic() ? 'en' : 'ar';
@@ -159,7 +159,7 @@ function parents() {
   open(`<h2>For parents</h2><h3>Play time each day</h3><div class="pick">${[10, 15, 20, 30].map(m => `<button data-m="${m}" class="${m === store.limit ? 'on' : ''}">${m} min</button>`).join('')}</div>
     <p style="margin-top:8px">Played today: ${playedMinutes()} min. When time runs out, a level in progress can still be finished. Then the valley sleeps until tomorrow.</p><button class="soft" data-b style="min-height:46px;border-radius:12px;padding:0 16px">Give 10 more minutes today</button>
     <h3>Sums in Animal Range</h3><p>${L.answers ? `${L.right} of ${L.answers} right first time.` : 'No sums answered yet.'}${tricky.length ? ` <span>Worth practising:</span> ${tricky.map(t => sumHTML(t[0])).join(' &nbsp; ')}` : ''}</p>
-    <h3>What each game trains</h3><p>Animal Range: mental maths. These answers also count in the Kumon Math dashboard.<br>Robo Rescue: planning, order and fixing mistakes, the basis of coding.<br>Blueprint Builder: spatial thinking.</p><p>Progress is saved in this browser only.</p>${arabic() && noArabicVoice() ? '<p>No Arabic voice was found on this device. You can add one in the text-to-speech settings.</p>' : ''}
+    <h3>What each game trains</h3><p>Animal Range: mental maths. These answers also count in the Sullam dashboard.<br>Robo Rescue: planning, order and fixing mistakes, the basis of coding.<br>Blueprint Builder: spatial thinking.</p><p>Progress is saved in this browser only.</p>${arabic() && noArabicVoice() ? '<p>No Arabic voice was found on this device. You can add one in the text-to-speech settings.</p>' : ''}
     <div class="row"><button class="main" data-x>Done</button></div>`);
   on('[data-x]', () => { dlg.close(); showHub(); });
   on('[data-m]', b => { store.limit = +b.dataset.m; save(); parents(); }); on('[data-b]', () => { addBonus(10); parents(); });

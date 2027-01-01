@@ -1,23 +1,23 @@
-# Kumon Math Learning App
+# Sullam
 
-A web application that uses the Kumon methodology to teach kids addition, subtraction, multiplication, and division. Built for KS2 students with progressive difficulty, worksheets, achievements, and a dashboard.
+Sullam (سُلّم, Arabic for "ladder") helps children climb in maths one small step at a time, with more subjects to come. It teaches addition, subtraction, multiplication, and division. Built for KS2 students with progressive difficulty, worksheets, achievements, and a dashboard.
 
 ## Features
 
 - **Four subjects**: Addition, Subtraction, Multiplication, Division — each with 10 progressive levels
 - **Practice mode**: Solve problems one at a time with instant feedback, streak tracking, and auto-advance
-- **Worksheet mode**: Complete batches of 5–20 problems, timed and scored like a real Kumon worksheet
+- **Worksheet mode**: Complete batches of 5–20 problems, timed and scored like a paper worksheet
 - **Number pad**: Touch-friendly on-screen keypad (also responds to keyboard input)
 - **Dashboard**: Overall stats, per-subject progress cards, 7-day activity chart, accuracy trend
 - **12 achievements**: From "First Steps" to "Grand Master" — with confetti and sound effects
 - **Daily streak**: Tracks consecutive days of practice
-- **Mastery system**: Kumon-style progression — 90%+ accuracy on 10+ problems to advance
+- **Mastery system**: Step-by-step progression — 90%+ accuracy on 10+ problems to advance
 - **Sound effects**: Synthesised audio feedback via Web Audio API
 - **Responsive**: Works on desktop, tablet, and mobile
 
-## Kumon Methodology
+## How it teaches
 
-Each subject follows the Kumon principle of small, incremental steps:
+Each subject moves in small, incremental steps:
 
 | Level | Addition | Subtraction | Multiplication | Division |
 |-------|----------|-------------|----------------|----------|
@@ -72,7 +72,7 @@ Three 3D brain games in `static/games`, built with Three.js (vendored, no build 
 
 | Game | File | Trains |
 | --- | --- | --- |
-| Animal Range | `js/range.js` | Mental maths; answers also count in the Kumon Math dashboard |
+| Animal Range | `js/range.js` | Mental maths; answers also count in the Sullam dashboard |
 | Robo Rescue | `js/robot.js` | Planning and debugging |
 | Blueprint Builder | `js/builder.js` | Spatial thinking |
 

@@ -1,8 +1,8 @@
 // English and Arabic. English text in the code is the key; Arabic lives here.
 // tr() looks up the whole text, then the patterns, then goes sentence by sentence.
 // Sums keep the worksheet form (3 + 4 = ?), so they always run left to right.
-// The Kumon Math pages share this file and the chosen language, and add their own words with addWords().
-const KEY = 'kumon_language';
+// The worksheets share this file and the chosen language, and add their own words with addWords().
+const KEY = 'sullam_language';
 const chosen = () => {
   try { return localStorage.getItem(KEY) || JSON.parse(localStorage.getItem('block_valley_v1') || '{}').lang || 'en'; } catch { return 'en'; }   // the games kept it in their own save at first
 };
@@ -19,11 +19,11 @@ const the = { elephant: 'الفيل', monkey: 'القرد', parrot: 'الببغ�
 const AR = {
   // Valley and menus
   'Block Valley': 'وادي المكعبات', 'Block Valley game': 'لعبة وادي المكعبات', 'Waking up the animals…': 'نوقظ الحيوانات…', 'Welcome to Block Valley!': 'أهلًا بك في وادي المكعبات!',
-  Animals: 'الحيوانات', Parents: 'للوالدين', 'Sound on': 'الصوت يعمل', 'Sound off': 'الصوت مغلق', 'Kumon Math': 'رياضيات كومون', Leave: 'خروج',
+  Animals: 'الحيوانات', Parents: 'للوالدين', 'Sound on': 'الصوت يعمل', 'Sound off': 'الصوت مغلق', Sullam: 'سُلّم', Leave: 'خروج',
   'Animal Range': 'ميدان الحيوانات', 'Sums and sharp eyes': 'حساب وتركيز', 'Find the animal with the answer.': 'ابحث عن الحيوان الذي يحمل الجواب.', 'Tap it, then press Catch.': 'المسه، ثم اضغط على «أمسك».',
   'Robo Rescue': 'إنقاذ الروبوت', 'Plan like a coder': 'خطّط كالمبرمجين', 'Help the robot find its friend.': 'ساعد الروبوت ليصل إلى صديقه.', 'Tap the arrows, then press Go.': 'اضغط على الأسهم، ثم اضغط على «انطلق».',
   'Blueprint Builder': 'البنّاء الماهر', 'Think in 3D': 'فكّر بالأبعاد الثلاثة', 'Look at the picture.': 'انظر إلى الصورة.', 'Build the same shape with blocks.': 'ابنِ الشكل نفسه بالمكعبات.',
-  'The animals are asleep.': 'الحيوانات نائمة.', 'Great playing today!': 'أحسنت اللعب اليوم!', 'Come back tomorrow, or': 'عُد غدًا، أو', 'do a Kumon worksheet': 'حلّ ورقة كومون', 'Asleep until tomorrow': 'نائمة حتى الغد',
+  'The animals are asleep.': 'الحيوانات نائمة.', 'Great playing today!': 'أحسنت اللعب اليوم!', 'Come back tomorrow, or': 'عُد غدًا، أو', 'do a worksheet': 'حلّ ورقة عمل', 'Asleep until tomorrow': 'نائمة حتى الغد',
   'Shh, the animals are asleep': 'هدوء، الحيوانات نائمة', 'You have finished your play time for today.': 'انتهى وقت لعبك اليوم.', 'They wake up tomorrow.': 'ستستيقظ غدًا.', OK: 'حسنًا', Back: 'رجوع', 'Coming soon': 'قريبًا',
   'My animals': 'حيواناتي', 'Tap a friend to give it a hat.': 'المس صديقًا لتعطيه قبعة.', 'Back to the valley': 'إلى الوادي', 'Wearing it': 'يلبسها الآن', 'Put it on': 'ألبِسه إياها',
   Cap: 'قبعة رياضية', 'Party hat': 'قبعة حفلة', 'Wizard hat': 'قبعة ساحر', Crown: 'تاج',
@@ -50,7 +50,7 @@ const AR = {
   // Parents
   'For parents': 'للوالدين', 'Not quite.': 'ليس صحيحًا.', 'Try again.': 'حاول مرة أخرى.', Answer: 'الجواب', Open: 'فتح', 'Play time each day': 'وقت اللعب كل يوم', 'When time runs out, a level in progress can still be finished.': 'عند انتهاء الوقت يمكن إكمال المستوى الجاري.', 'Then the valley sleeps until tomorrow.': 'ثم ينام الوادي حتى الغد.',
   'Give 10 more minutes today': 'أضف 10 دقائق اليوم', 'Sums in Animal Range': 'المسائل في ميدان الحيوانات', 'No sums answered yet.': 'لم تُحلّ أي مسألة بعد.', 'Worth practising:': 'تحتاج إلى تدريب:', 'What each game trains': 'ماذا تنمّي كل لعبة',
-  'Animal Range: mental maths.': 'ميدان الحيوانات: الحساب الذهني.', 'These answers also count in the Kumon Math dashboard.': 'تُحسب هذه الإجابات أيضًا في لوحة رياضيات كومون.', 'Robo Rescue: planning, order and fixing mistakes, the basis of coding.': 'إنقاذ الروبوت: التخطيط والترتيب وإصلاح الأخطاء، وهي أساس البرمجة.', 'Blueprint Builder: spatial thinking.': 'البنّاء الماهر: التفكير المكاني.', 'Progress is saved in this browser only.': 'يُحفظ التقدم في هذا المتصفح فقط.', Done: 'تم',
+  'Animal Range: mental maths.': 'ميدان الحيوانات: الحساب الذهني.', 'These answers also count in the Sullam dashboard.': 'تُحسب هذه الإجابات أيضًا في صفحة «تقدّمي» في سُلّم.', 'Robo Rescue: planning, order and fixing mistakes, the basis of coding.': 'إنقاذ الروبوت: التخطيط والترتيب وإصلاح الأخطاء، وهي أساس البرمجة.', 'Blueprint Builder: spatial thinking.': 'البنّاء الماهر: التفكير المكاني.', 'Progress is saved in this browser only.': 'يُحفظ التقدم في هذا المتصفح فقط.', Done: 'تم',
   'No Arabic voice was found on this device.': 'لم نجد صوتًا عربيًا على هذا الجهاز.', 'You can add one in the text-to-speech settings.': 'يمكنك إضافته من إعدادات تحويل النص إلى كلام.',
   'Last level today': 'آخر مستوى اليوم', 'This device cannot show 3D games.': 'لا يستطيع هذا الجهاز عرض الألعاب ثلاثية الأبعاد.', 'Try another browser, or a newer phone.': 'جرّب متصفحًا آخر أو هاتفًا أحدث.',
   // Animal Range

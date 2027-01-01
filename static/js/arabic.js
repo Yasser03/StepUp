@@ -1,4 +1,4 @@
-// Arabic for the Kumon Math pages, added to the shared dictionary that the games also use.
+// Arabic for the worksheets, added to the shared dictionary that the games also use.
 import { addWords, tr, count } from '../games/js/lang.js';
 
 const ltr = t => `\u2066${t}\u2069`;
@@ -6,8 +6,8 @@ const table = { '+': 'جمع', '−': 'طرح', '×': 'جدول ضرب', '÷': '
 
 addWords({
   Home: 'الرئيسية', Dashboard: 'تقدّمي', Achievements: 'الإنجازات', Games: 'الألعاب', 'day streak': 'أيام متتالية',
-  'Main navigation': 'القائمة الرئيسية', 'Kumon Math home': 'رياضيات كومون، الرئيسية', 'Daily streak': 'الأيام المتتالية',
-  'Master Maths, One Step at a Time': 'أتقن الرياضيات خطوة بخطوة', 'Build strong foundations with the Kumon method: daily practice, small steps, and mastery before speed.': 'ابنِ أساسًا قويًا بطريقة كومون: تدريب يومي، وخطوات صغيرة، والإتقان قبل السرعة.',
+  'Main navigation': 'القائمة الرئيسية', 'Sullam home': 'سُلّم، الرئيسية', 'Daily streak': 'الأيام المتتالية',
+  'Master Maths, One Step at a Time': 'أتقن الرياضيات خطوة بخطوة', 'Build strong foundations with daily practice, small steps, and mastery before speed.': 'ابنِ أساسًا قويًا: تدريب يومي، وخطوات صغيرة، والإتقان قبل السرعة.',
   'Three brain games with sums, coding and building': 'ثلاث ألعاب ذكاء: حساب وبرمجة وبناء', Play: 'العب',
   Addition: 'الجمع', Subtraction: 'الطرح', Multiplication: 'الضرب', Division: 'القسمة', 'Practice addition': 'تدرّب على الجمع', 'Practice subtraction': 'تدرّب على الطرح', 'Practice multiplication': 'تدرّب على الضرب', 'Practice division': 'تدرّب على القسمة',
   Level: 'المستوى', 'Not started': 'لم تبدأ بعد', '← Back': '→ رجوع', 'Choose a level to practice': 'اختر مستوى لتتدرّب عليه', Practice: 'تدريب', Worksheet: 'ورقة عمل',

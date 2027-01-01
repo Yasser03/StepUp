@@ -1430,3 +1430,10 @@ h1, h2, h3, h4 {
 .voice-btn:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 340px) { .top-row { gap: 0.3rem; } .top-row .btn-back { padding: 0.4rem 0.2rem; } .voice-btn { padding: 0 0.55rem; font-size: 0.78rem; } }
 .problem-display { cursor: pointer; }
+
+/* ===== Name and logo ===== */
+.logo-icon { display: flex; }
+.logo-icon svg { width: 34px; height: 34px; }
+.hero .hero-brand { display: none; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.4rem; color: #1d2a5b; max-width: none; font: 600 2rem/1.3 'Fredoka', 'Baloo Bhaijaan 2', sans-serif; }
+.hero-brand svg { width: 42px; height: 42px; }
+@media (max-width: 480px) { .hero .hero-brand { display: flex; } }  /* the top bar has no room for it */

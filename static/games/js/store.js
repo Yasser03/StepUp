@@ -1,6 +1,6 @@
 // Saved progress for Block Valley. Everything stays in this browser.
 const KEY = 'block_valley_v1';
-const KUMON_KEY = 'kumon_math_state';
+const WORK_KEY = 'sullam_state';   // the worksheets' save
 
 const defaults = () => ({
   coins: 0,
@@ -63,7 +63,7 @@ export function setStars(game, level, n) {
 }
 export const starsFor = (game, level) => store.stars[`${game}:${level}`] || 0;
 
-// ----- Maths answers also count in Kumon Math's dashboard and day streak -----
+// ----- Maths answers also count in the worksheets' dashboard and day streak -----
 export function recordAnswer(subject, text, right) {
   store.log.answers++;
   if (right) store.log.right++;
@@ -71,7 +71,7 @@ export function recordAnswer(subject, text, right) {
   save();
   try {
     const blank = () => ({ level: 1, total: 0, correct: 0, streak: 0, bestStreak: 0, levelStats: {} });
-    const s = JSON.parse(localStorage.getItem(KUMON_KEY) || 'null') ||
+    const s = JSON.parse(localStorage.getItem(WORK_KEY) || 'null') ||
       { subjects: {}, achievements: [], history: [], totalProblems: 0, dailyStreak: 0, lastPracticeDate: null };
     const sub = s.subjects[subject] || (s.subjects[subject] = blank());
     sub.total++;
@@ -85,6 +85,6 @@ export function recordAnswer(subject, text, right) {
       s.dailyStreak = s.lastPracticeDate === day(Date.now() - 864e5) ? s.dailyStreak + 1 : 1;
       s.lastPracticeDate = now;
     }
-    localStorage.setItem(KUMON_KEY, JSON.stringify(s));
+    localStorage.setItem(WORK_KEY, JSON.stringify(s));
   } catch { /* the game never depends on this */ }
 }
