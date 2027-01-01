@@ -1,8 +1,9 @@
-// English: letter sounds and first words, in short rounds of ten.
+// English: letter sounds, first words and short sentences, in short rounds of ten.
 // A device voice cannot say single sounds ("b" comes out as "bee"), so it only ever says whole words.
 // Single sounds come from a parent's own recordings (lettersounds.js), when there are any.
 import { localize } from '../games/js/lang.js';
 import { speakMix } from '../games/js/sound.js';
+import { SENTENCES } from './sentences.js';
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => {
@@ -70,7 +71,7 @@ export const ENGLISH = {
     6: L('All mixed', findWord(ALL)),
     7: L('Build words', () => {
       const w = pick(SHORT), extra = pick([...'satpinmdgoeurhbfl'].filter(l => !w.word.includes(l)));
-      return { ...w, key: w.word, ask: 'Build the word.', build: true, choices: shuffle([...w.word, extra]) };
+      return { ...w, key: w.word, ask: 'Build the word.', parts: [...w.word], choices: shuffle([...w.word, extra]) };
     }),
     8: L('sh, ch, th', () => { const w = pick(PAIRS), right = w.word.match(/sh|ch|th/)[0], i = w.word.indexOf(right); return { ...w, key: w.word, ask: 'Which letters are missing?', gap: [w.word.slice(0, i), null, w.word.slice(i + 2)].filter(t => t !== ''), right, choices: ['sh', 'ch', 'th'] }; }, true),
     9: L('Quick words', () => { const right = pick(QUICK); return { word: right, pic: '👂', key: right, ask: 'Listen and find the word.', right, choices: shuffle([right, ...shuffle(QUICK.filter(x => x !== right)).slice(0, 2)]) }; }),
@@ -79,9 +80,11 @@ export const ENGLISH = {
       return { read: say(a, b), key: say(a, b), ask: 'Read it. Find the picture.', right: pics(a, b), choices: shuffle([pics(a, b), pics(a, c), pics(d, b)]), pictures: true };
     }),
   },
+  sentences: SENTENCES,
 };
 
 const SIZE = 10;
+const spoken = text => (text ? [{ en: text }] : []);
 const $ = id => document.getElementById(id);
 
 // `app` gives the parts of the main app that a round needs: sound, saving, moving on and the page names
@@ -90,7 +93,7 @@ export function createEnglish(app) {
 
   const ask = () => {
     const q = round?.q;
-    if (q && !$('en-play').hidden) app.say(null, 0, q.ask, ...(q.word ? [{ en: q.word }] : []));
+    if (q && !$('en-play').hidden) app.say(null, 0, q.ask, ...(q.word || q.hint ? [{ en: q.word || q.hint }] : []));
   };
 
   function start(subject, level) {
@@ -113,15 +116,19 @@ export function createEnglish(app) {
     $('en-ask').textContent = q.ask;
     $('en-note').textContent = '';
     const pic = $('en-pic');
-    pic.textContent = q.pic || q.big || q.read;
+    if (q.picture) pic.replaceChildren(q.scene(q.picture)); else pic.textContent = q.pic || q.big || q.read;
     pic.className = `en-pic${q.big ? ' en-big' : ''}${q.read ? ' en-read' : ''}`;
-    drawWord(q.build ? [...q.word].map(() => null) : q.gap || (q.after && []));      // [] keeps the space, so the buttons never jump
+    drawWord(q.parts ? q.parts.map(() => null) : q.line || q.gap || (q.after && []));      // [] keeps the space, so the buttons never jump
     const box = $('en-choices');
-    box.className = `en-choices${q.pictures ? ' en-pictures' : ''}`;
+    const scenes = q.scene && !q.picture;
+    $('en-word').classList.toggle('en-line', Boolean(q.picture));
+    box.className = `en-choices${q.pictures ? ' en-pictures' : ''}${scenes ? ' en-scenes' : ''}${q.picture && q.parts ? ' en-tiles' : q.picture ? ' en-short' : ''}`;
     box.replaceChildren(...q.choices.map((c, i) => {
       const b = document.createElement('button');
-      b.className = 'en-choice'; b.textContent = c;
-      if (q.pictures) b.setAttribute('aria-label', `Picture ${i + 1}`);
+      b.className = 'en-choice';
+      if (scenes) b.append(q.scene(c)); else b.textContent = c;
+      b.dataset.c = c;
+      if (q.pictures || scenes) b.setAttribute('aria-label', `Picture ${i + 1}`);
       b.onclick = () => choose(b, c);
       return b;
     }));
@@ -142,18 +149,19 @@ export function createEnglish(app) {
   function choose(button, c) {
     if (round.waiting || button.disabled) return;
     const q = round.q;
-    if (q.build) {
-      if (c !== q.word[round.filled]) return slip(button, c);
+    if (q.parts) {
+      if (c !== q.parts[round.filled]) return slip(button, c);
       button.disabled = true; button.classList.add('en-used');
       round.filled++;
-      drawWord([...q.word].map((l, i) => (i < round.filled ? l : null)));
-      if (round.filled < q.word.length) { app.sound.playClick(); return app.say(c, 0); }
+      drawWord(q.parts.map((l, i) => (i < round.filled ? l : null)));
+      if (round.filled < q.parts.length) { app.sound.playClick(); return q.hint ? app.say(null, 0, { en: c }) : app.say(c, 0); }
       return solved();
     }
     if (c !== q.right) { button.disabled = true; return slip(button, c); }
     button.classList.add('en-right');
     if (q.after) drawWord(q.after, q.after.indexOf(q.right));
-    if (q.gap) drawWord(q.gap.map(t => t ?? q.right), q.gap.indexOf(null));
+    const open = q.gap || q.line;
+    if (open) drawWord(open.map((t, i) => t ?? q.right + (q.line && i === open.length - 1 ? '.' : '')), open.indexOf(null));
     solved();
   }
 
@@ -164,7 +172,7 @@ export function createEnglish(app) {
     button.classList.remove('en-wrong'); void button.offsetWidth; button.classList.add('en-wrong');
     $('en-note').textContent = 'Try again.'; $('en-note').className = 'en-note en-oops';
     localize($('en-note'));
-    app.say(c, 250, 'Try again.', ...(round.q.word ? [{ en: round.q.word }] : []));
+    app.say(c, 250, 'Try again.', ...spoken(round.q.word || round.q.hint || (round.q.help && round.q.read)));
   }
 
   function solved() {
@@ -175,10 +183,10 @@ export function createEnglish(app) {
     app.sound.playCorrect();
     $('en-note').textContent = 'Correct!'; $('en-note').className = 'en-note en-yes';
     localize($('en-note'));
-    app.say(q.build ? q.word.at(-1) : q.right, 300, ...(q.word || q.read ? [{ en: q.word || q.read }] : []));
+    app.say(q.parts && !q.hint ? q.parts.at(-1) : q.right, 300, ...spoken(q.word || q.tell || q.read));
     app.record(subject, level, first);
     round.n++;
-    app.then(q.read || q.build || q.after ? 1400 : 1000, () => {
+    app.then(q.read || q.parts || q.after || q.line ? 1400 : 1000, () => {
       if (round !== mine || !app.showing()) return;
       if (round.n < SIZE) next(); else finish();
     });

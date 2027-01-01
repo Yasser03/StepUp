@@ -74,6 +74,7 @@ const SUBJECT_COLORS = {
   division:       '#e17055',
   letters:        '#c2377f',
   words:          '#0b7f86',
+  sentences:      '#a8510a',
 };
 
 const MATHS = Object.keys(LEVELS);
@@ -81,7 +82,7 @@ const ALL_LEVELS = { ...LEVELS, ...ENGLISH };
 const SUBJECTS = Object.keys(ALL_LEVELS);
 const NAMES = {
   addition: 'Addition', subtraction: 'Subtraction', multiplication: 'Multiplication', division: 'Division',
-  letters: 'Letter Sounds', words: 'First Words',
+  letters: 'Letter Sounds', words: 'First Words', sentences: 'Short Sentences',
 };
 const mathsStates = () => MATHS.map(s => State.subject(s));
 
